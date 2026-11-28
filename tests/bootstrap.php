@@ -9,12 +9,11 @@ spl_autoload_register(static function (string $class) use ($appRoot, $workspaceR
     $prefixes = [
         'OCA\\FlzAkut\\Tests\\' => $appRoot . '/tests/',
         'OCA\\FlzAkut\\' => $appRoot . '/lib/',
-        'OCA\\LocalBase\\Tests\\' => $workspaceRoot . '/localbase/tests/',
+        'OCA\\LocalBase\\Tests\\' => $workspaceRoot . '/test-harness/',
         // Contract tests exercise the real optional provider through this test-only boundary.
         'OCA\\FlzOrganization\\' => $workspaceRoot . '/flz_organization/lib/',
         'OCA\\FlzDataProtection\\' => $workspaceRoot . '/flz_data_protection/lib/',
         'OCA\\FlzPermissionMatrix\\' => $workspaceRoot . '/flz_permission_matrix/lib/',
-        'OCA\\LocalBase\\' => $workspaceRoot . '/localbase/lib/',
         'OCA\\FlzPlaner\\PublicApi\\V1\\' => $workspaceRoot . '/flzplaner/lib/PublicApi/V1/',
         'OCA\\FlzKapazitaet\\' => $workspaceRoot . '/flz_kapazitaet/lib/',
     ];
