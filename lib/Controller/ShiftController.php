@@ -24,9 +24,29 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IL10N;
 use OCP\IRequest;
+use Psr\Log\LoggerInterface;
 
 final class ShiftController extends Controller {
-    public function __construct(IRequest $request,private AccessService $access,private PlanerCatalogGateway $catalog,private HolidayGateway $holidays,private ShiftStore $store,private ShiftWorkflow $workflow,private MailTemplateService $mailTemplates,private OfficeDayService $officeDay,private AbsenceGateway $absences,private CapacityGateway $capacities,private AssistantInfoService $assistantInfo,private MaKuerzelService $maKuerzel,private \OCP\IUserSession $userSession,private IL10N $l10n){parent::__construct(Application::APP_ID,$request);}
+    public function __construct(
+        IRequest $request,
+        private AccessService $access,
+        private PlanerCatalogGateway $catalog,
+        private HolidayGateway $holidays,
+        private ShiftStore $store,
+        private ShiftWorkflow $workflow,
+        private MailTemplateService $mailTemplates,
+        private OfficeDayService $officeDay,
+        private AbsenceGateway $absences,
+        private CapacityGateway $capacities,
+        private AssistantInfoService $assistantInfo,
+        private MaKuerzelService $maKuerzel,
+        private \OCP\IUserSession $userSession,
+        private IL10N $l10n,
+        private LoggerInterface $logger,
+    )
+    {
+        parent::__construct(Application::APP_ID, $request);
+    }
     #[NoAdminRequired,NoCSRFRequired]
     public function state():DataResponse{return$this->respond(function():array{$bureaux=$this->access->bureauKeys(AkutCapability::READ);if($bureaux===[])throw new \DomainException('Keine Leseberechtigung für einen Bürobereich.');$catalog=$this->catalog->teams($bureaux);foreach($catalog['teams'] as &$catalogTeam){foreach($catalogTeam['assistants'] ?? [] as &$assistant){$assistant['info']=$this->assistantInfo->info((string)$assistant['uid']);$assistant['comment']=$this->assistantInfo->comment((string)$assistant['uid']);}unset($assistant);}unset($catalogTeam);$shifts=$this->store->listForBureaux($bureaux);foreach($shifts as &$shift){$year=(int)substr((string)$shift['starts_at'],0,4);$calendar=$this->holidays->year($year);$shift['urgency']=$calendar['status']==='AVAILABLE'?(new UrgencyClassifier($this->officeDay->timezone()))->classify((string)$shift['starts_at'],(new \DateTimeImmutable())->format(DATE_ATOM),$calendar['dates']):'unavailable';}unset($shift);$teamUids=array_values(array_unique(array_merge(...array_map(static fn(array $t):array=>array_column($t['assistants'] ?? [],'uid'),$catalog['teams'] ?? []))));$permissions=[];foreach(AkutCapability::actionCapabilities()as$capability)$permissions[$capability]=$this->access->bureauKeys($capability);return['bureaux'=>$bureaux,'providerStatus'=>$catalog['status'],'permissions'=>$permissions,'teams'=>$catalog['teams'],'shifts'=>$shifts,'mailTemplate'=>$this->mailTemplates->template(),'officeDayStart'=>$this->officeDay->start(),'timezone'=>$this->officeDay->timezone(),'contacts'=>$this->contactsOf($shifts),'absences'=>$this->absences->forShifts($shifts,$teamUids),'capacities'=>$this->capacities->forShifts($shifts,$teamUids)];});}
     #[NoAdminRequired]
@@ -42,7 +62,43 @@ final class ShiftController extends Controller {
     #[NoAdminRequired]
     public function contact(int $id,string $assistantUid,string $channel,string $outcome,string $contactedAt,string $reason='',string $note=''):DataResponse{return$this->respond(function()use($id,$assistantUid,$channel,$outcome,$contactedAt,$reason,$note):array{$shift=$this->authorizedShift($id,AkutCapability::CONTACT);$team=$this->team($shift['team_code'],$shift['bureau_key']);if(!in_array($assistantUid,array_column($team['assistants'],'uid'),true))throw new \DomainException('Assistenz gehört nicht zum ASN-Team.');return['attempt'=>$this->workflow->addContact($id,$assistantUid,$channel,$outcome,$contactedAt,$this->access->currentUid(),$reason===''?null:$reason,$note===''?null:$note)];});}
     #[NoAdminRequired]
-    public function saveAssistantMeta(string $assistantUid,?string $tagsJson=null,?string $note=null,?string $comment=null):DataResponse{return$this->respond(function()use($assistantUid,$tagsJson,$note,$comment):array{$bureaux=$this->access->bureauKeys(AkutCapability::CONTACT);if($bureaux===[])throw new \DomainException('Keine Kontaktberechtigung für einen Bürobereich.');$catalog=$this->catalog->teams($bureaux);$team=null;foreach($catalog['teams'] ?? [] as $t){if(in_array($assistantUid,array_column($t['assistants'] ?? [],'uid'),true)){$team=$t;break;}}if($team===null)throw new \DomainException('Assistenz gehört zu keinem ASN-Team mit Kontaktberechtigung.');$this->access->assertBureau(AkutCapability::CONTACT,(string)$team['bureauKey']);$info=null;if($tagsJson!==null){$tags=json_decode($tagsJson,true);if(!is_array($tags))throw new \InvalidArgumentException('Tags sind ungültig.');$info=$this->assistantInfo->saveInfo($assistantUid,array_map('strval',$tags),$note ?? $this->assistantInfo->info($assistantUid)['note']);}$savedComment=$comment!==null?$this->assistantInfo->saveComment($assistantUid,$comment):null;return['info'=>$info ?? $this->assistantInfo->info($assistantUid),'comment'=>$savedComment ?? $this->assistantInfo->comment($assistantUid)];});}
+    public function saveAssistantMeta(string $assistantUid, ?string $tagsJson = null, ?string $note = null, ?string $comment = null): DataResponse
+    {
+        return $this->respond(function () use ($assistantUid, $tagsJson, $note, $comment): array
+        {
+            $bureaux = $this->access->bureauKeys(AkutCapability::CONTACT);
+            if ($bureaux === [])
+            {
+                throw new \DomainException('Keine Kontaktberechtigung für einen Bürobereich.');
+            }
+            $catalog = $this->catalog->teams($bureaux);
+            $team = null;
+            foreach ($catalog['teams'] ?? [] as $candidate)
+            {
+                if (in_array($assistantUid, array_column($candidate['assistants'] ?? [], 'uid'), true))
+                {
+                    $team = $candidate;
+                    break;
+                }
+            }
+            if ($team === null)
+            {
+                throw new \DomainException('Assistenz gehört zu keinem ASN-Team mit Kontaktberechtigung.');
+            }
+            $this->access->assertBureau(AkutCapability::CONTACT, (string)$team['bureauKey']);
+            $tags = null;
+            if ($tagsJson !== null)
+            {
+                $tags = json_decode($tagsJson, true);
+                if (!is_array($tags))
+                {
+                    throw new \InvalidArgumentException('Tags sind ungültig.');
+                }
+                $tags = array_map('strval', $tags);
+            }
+            return $this->assistantInfo->saveMetadata($assistantUid, $tags, $note, $comment);
+        });
+    }
     #[NoAdminRequired]
     public function mailSent(int $id):DataResponse{return$this->respond(function()use($id):array{$this->authorizedShift($id,AkutCapability::CREATE);$user=$this->userSession->getUser();$uid=$this->access->currentUid();$kuerzel=$this->maKuerzel->effective($uid,$user?$user->getDisplayName():$uid);$day=(new \DateTimeImmutable('now',new \DateTimeZone($this->officeDay->timezone())))->format('d.m.');return['shift'=>$this->workflow->markMailSent($id,$day,$kuerzel,$uid)];});}
     #[NoAdminRequired]
@@ -51,5 +107,29 @@ final class ShiftController extends Controller {
     private function contactsOf(array $shifts):array{return array_map(static fn(array $c):array=>['id'=>(int)$c['id'],'shiftId'=>(int)$c['shift_id'],'assistantUid'=>(string)$c['assistant_uid'],'channel'=>(string)$c['channel'],'outcome'=>(string)$c['outcome'],'contactedAt'=>(string)$c['contacted_at'],'reason'=>$c['reason']===null?null:(string)$c['reason'],'note'=>$c['note']===null?null:(string)$c['note']],$this->store->listContactsForShifts(array_map(static fn(array $s):int=>(int)$s['id'],$shifts)));}
     private function authorizedShift(int $id,string $capability):array{$shift=$this->store->get($id);if($shift===null)throw new \DomainException('Schicht nicht gefunden.');$this->access->assertBureau($capability,(string)$shift['bureau_key']);return$shift;}
     private function team(string $teamCode,string $bureauKey):array{$catalog=$this->catalog->teams([$bureauKey]);if($catalog['status']!=='AVAILABLE')throw new \DomainException('Planer-Vertrag ist nicht verfügbar.');foreach($catalog['teams']as$team)if($team['teamCode']===$teamCode&&$team['bureauKey']===$bureauKey)return$team;throw new \DomainException('ASN-Team ist diesem Büro nicht zugeordnet.');}
-    private function respond(callable $callback):DataResponse{try{return new DataResponse(['ok'=>true]+$callback());}catch(\InvalidArgumentException $e){return new DataResponse(['ok'=>false,'error'=>$this->l10n->t($e->getMessage())],400);}catch(\DomainException $e){return new DataResponse(['ok'=>false,'error'=>$this->l10n->t($e->getMessage())],403);}catch(\Throwable){return new DataResponse(['ok'=>false,'error'=>$this->l10n->t('Akutschichtvermittlung ist vorübergehend nicht verfügbar.')],503);}}
+    private function respond(callable $callback): DataResponse
+    {
+        try
+        {
+            return new DataResponse(['ok' => true] + $callback());
+        }
+        catch (\InvalidArgumentException $exception)
+        {
+            return new DataResponse(['ok' => false, 'error' => $this->l10n->t($exception->getMessage())], 400);
+        }
+        catch (\DomainException $exception)
+        {
+            return new DataResponse(['ok' => false, 'error' => $this->l10n->t($exception->getMessage())], 403);
+        }
+        catch (\Throwable $exception)
+        {
+            $this->logger->error('Akut shift request failed.', [
+                'app' => Application::APP_ID,
+                'exception_class' => get_class($exception),
+                'file' => basename($exception->getFile()),
+                'line' => $exception->getLine(),
+            ]);
+            return new DataResponse(['ok' => false, 'error' => $this->l10n->t('Akutschichtvermittlung ist vorübergehend nicht verfügbar.')], 503);
+        }
+    }
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Reviewkorrektur: Schichtmutationen und Audit werden gemeinsam atomar gespeichert; bestehende Schichten werden vor Lesen und Validierung serialisiert. Ungültige Teilungen und kombinierte Updates hinterlassen keine Änderungen.
+- AS-Metadaten-Endpunkt eingeschränkt: Ein Request ändert entweder AS-Info oder Kommentar mit genau einem nativen UserConfig-Schreibzugriff. Kombinierte Requests werden mit HTTP 400 vor jedem Schreiben abgelehnt; die vorhandene Oberfläche speichert beide Feldgruppen bereits getrennt. Speicherformat und vorhandene Werte bleiben erhalten.
+- AS-Info und interner Kommentar werden nach Unicode-Zeichen begrenzt; ungültiges UTF-8 wird ohne Änderung abgewiesen, JSON-Fehler werden nicht als leerer Wert gespeichert.
+- Unerwartete Schicht-Controllerfehler bleiben über technische Fehlerklasse und Codeposition ohne Exceptioninhalt diagnostizierbar.
+
 - L10N-Migration (ZM-06): sichtbare Texte über Nextcloud-l10n (deutsche Quelltexte, Kataloge `l10n/en.*` + `l10n/en_GB.*`), inkl. `tests/Ui/L10nCatalogContractTest.php` und `docs/l10n-inventory.md`.
 
 - Live-Polling: `js/app.js` pollt `GET /api/state` alle 10 s (`POLL_INTERVAL_MS`, `setInterval`), pausiert bei verstecktem Tab (`document.hidden`), offenem `dialog[open]` oder fokussiertem Eingabefeld innerhalb des App-Roots und pollt sofort nach (`visibilitychange`). Re-Render nur bei geändertem Zustand (JSON-Signatur-Vergleich); der Status zeigt zusätzlich `· Live alle 10 s, zuletzt HH:MM:SS` (Instanz-Zeitzone). Damit sehen permanent besetzte Vermittlungstische neue Lücken, Vermittlungen und Kommentare ohne manuelles Neuladen.
