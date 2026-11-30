@@ -38,3 +38,5 @@ tests/browser-ddev-smoke.sh
 - [Manuelle Abnahme](docs/manual-acceptance.md)
 - [Offene Arbeit](ROADMAP.md)
 - [Änderungen](CHANGELOG.md)
+
+Die automatische Selbstauskunft hält ungeprüfte Freitext- und Kürzelinhalte zum Schutz Dritter zurück und weist diese Einschränkung sichtbar als `partial` aus; bekannte strukturierte Verfügbarkeitstags bleiben enthalten.

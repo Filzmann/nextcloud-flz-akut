@@ -55,3 +55,5 @@ bash ../flz_akut/tests/runtime/validate-flz-organization-integration.sh
 Bei der letzten lokalen DDEV-Prüfung meldete der Organisationsgateway `AVAILABLE`; der `HolidayGateway` ließ sich per Nextcloud-DI auflösen. Der Nachweis ruft den Feiertagsprovider nicht ab und prüft weder HTTP-Abruf noch Cacheinhalt. Browserbedienung und Provider-Aktivierungs-/Deaktivierungs-Lifecycle wurden damit nicht erneut abgenommen.
 - [ ] Suchbogen: Passende Kapazitätsmeldungen aus flz_kapazitaet erscheinen als Badge (•/F/S/T/N) in der Schichtzelle — nacht nur an Nachtschichten (> Hälfte 00:00–06:00 Uhr Instanz-Zeitzone), tag nur an Tagschichten, früh/spät nach Beginn vor/ab 12:00 Uhr; ohne installierte flz_kapazitaet erscheinen keine Badges und kein Fehler.
 - [ ] Suchbogen: „+ Zeile hinzufügen“ ergänzt eine manuelle AS-Zeile (UID oder Name) mit Ja/Nein je offener Schicht, Tel/SMS/Kommentar; „Entf.“ entfernt sie wieder.
+
+- [ ] Selbstauskunft mit synthetischer Drittpersonennotiz und internem AS-Kommentar: keine Rohtexte oder Kürzel in der automatischen Ausgabe; bekannte Verfügbarkeitstags bleiben enthalten und der Bericht meldet `partial` mit Drittpersonenprüfhinweis.
