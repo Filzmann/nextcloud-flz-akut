@@ -12,6 +12,31 @@ use OCP\IDBConnection;
 final class DbShiftStore implements ShiftStore {
     public function __construct(private IDBConnection $db,private OfficeDayService $officeDay) {}
 
+    public function atomic(?int $shiftId, callable $operation): array
+    {
+        $this->db->beginTransaction();
+        try
+        {
+            if ($shiftId !== null)
+            {
+                // A portable no-op UPDATE locks the row before workflow reads and validation.
+                $qb = $this->db->getQueryBuilder();
+                $qb->update('flz_akut_shifts')
+                    ->set('id', $qb->createNamedParameter($shiftId, IQueryBuilder::PARAM_INT))
+                    ->where($qb->expr()->eq('id', $qb->createNamedParameter($shiftId, IQueryBuilder::PARAM_INT)))
+                    ->executeStatement();
+            }
+            $result = $operation();
+            $this->db->commit();
+            return $result;
+        }
+        catch (\Throwable $exception)
+        {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
     public function insert(array $shift): array {
         $qb=$this->db->getQueryBuilder(); $values=[];
         foreach($shift as $key=>$value)$values[$key]=$qb->createNamedParameter($this->dbValue($key,$value),$this->dbType($key));

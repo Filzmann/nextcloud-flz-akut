@@ -1,6 +1,7 @@
 OC.L10N.register(
     "flz_akut",
     {
+    "AS-Info und Kommentar müssen getrennt gespeichert werden." : "Assistant information and comments must be saved separately.",
     "Akutschichtvermittlung" : "Acute shift mediation",
     "Berechtigungsmatrix" : "Permission matrix",
     "Berechtigung" : "Permission",
@@ -179,6 +180,7 @@ OC.L10N.register(
     "Teilungszeiten müssen strikt innerhalb der Schicht liegen." : "Split times must lie strictly within the shift.",
     "Teilungszeiten sind ungültig." : "Split times are invalid.",
     "Telefon" : "Phone",
+    "Text enthält ungültiges UTF-8." : "Text contains invalid UTF-8.",
     "Text ist zu lang." : "Text is too long.",
     "UID oder Name" : "UID or name",
     "Unbekannte Retention-Richtlinie." : "Unknown retention policy.",

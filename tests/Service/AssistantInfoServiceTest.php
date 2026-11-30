@@ -46,6 +46,46 @@ namespace {
     if (strlen($service->saveComment('as1', str_repeat('y', 5000))) !== AssistantInfoService::MAX_COMMENT) {
         throw new RuntimeException('Der Kommentar muss auf MAX_COMMENT gekürzt werden.');
     }
+    $unicodeNote = str_repeat('x', 999) . 'ä';
+    $savedUnicode = $service->saveInfo('as4', ['nacht'], $unicodeNote);
+    if ($service->info('as4') !== $savedUnicode || $savedUnicode['note'] !== $unicodeNote)
+    {
+        throw new RuntimeException('UTF-8 an der Notizgrenze muss vollständig erhalten bleiben.');
+    }
+    $unicodeComment = str_repeat('y', 1999) . 'ü';
+    if ($service->saveComment('as4', $unicodeComment) !== $unicodeComment)
+    {
+        throw new RuntimeException('UTF-8 an der Kommentargrenze muss vollständig erhalten bleiben.');
+    }
+    foreach (['info', 'comment'] as $target)
+    {
+        $before = $config->store;
+        try
+        {
+            $target === 'info' ? $service->saveInfo('as4', [], "\xC3") : $service->saveComment('as4', "\xC3");
+            throw new RuntimeException('Ungültiges UTF-8 muss abgelehnt werden.');
+        }
+        catch (InvalidArgumentException)
+        {
+        }
+        if ($config->store !== $before)
+        {
+            throw new RuntimeException('Ungültiges UTF-8 darf gespeicherte Daten nicht verändern.');
+        }
+    }
+    $before = $config->store;
+    try
+    {
+        $service->saveMetadata('as4', ['tag'], 'Geändert', 'Geändert');
+        throw new RuntimeException('Kombinierte Metadatenänderungen müssen abgelehnt werden.');
+    }
+    catch (InvalidArgumentException)
+    {
+    }
+    if ($config->store !== $before)
+    {
+        throw new RuntimeException('Kombinierte Metadatenänderungen dürfen keinen Wert speichern.');
+    }
     // Kaputte gespeicherte Daten fallen auf leere Info zurück
     $config->setValueString('as3', AssistantInfoService::APP_ID, AssistantInfoService::KEY_INFO, '{kaputt');
     if ($service->info('as3') !== ['tags' => [], 'note' => '']) {

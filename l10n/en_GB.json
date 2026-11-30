@@ -1,5 +1,6 @@
 {
   "translations": {
+    "AS-Info und Kommentar müssen getrennt gespeichert werden.": "Assistant information and comments must be saved separately.",
     " (Vorname der eingeloggten Person). Leer lassen setzt die Standardvorlage.": " (first name of the logged-in person). Leave empty to restore the default template.",
     " Büroorganisation, Einsatzbegleitung, Büroleitung und Stellvertretende Büroleitung erhalten alle acht Rechte jeweils nur in ihrem Bürobereich.": " Office organisation, assignment support, office management and deputy office management each receive all eight permissions only within their own office area.",
     " nur Früh": " early only",
@@ -183,6 +184,7 @@
     "Teilungszeiten müssen strikt innerhalb der Schicht liegen.": "Split times must lie strictly within the shift.",
     "Teilungszeiten sind ungültig.": "Split times are invalid.",
     "Telefon": "Phone",
+    "Text enthält ungültiges UTF-8.": "Text contains invalid UTF-8.",
     "Text ist zu lang.": "Text is too long.",
     "UID oder Name": "UID or name",
     "Unbekannte Retention-Richtlinie.": "Unknown retention policy.",

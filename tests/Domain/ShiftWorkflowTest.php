@@ -9,11 +9,83 @@ require_once dirname(__DIR__) . '/bootstrap.php';
 
 $store = new InMemoryShiftStore();
 $workflow = new ShiftWorkflow($store);
+$invalid = $workflow->create('TeamA', 'west', '2030-06-03T08:00:00+02:00', '2030-06-03T20:00:00+02:00', '', null, 'dispatcher-a');
+$beforeInvalid = [$store->shifts, $store->audit];
+foreach ([['2030-06-03T12:00:00+02:00', '2030-06-03T21:00:00+02:00'], ['2030-06-03T20:00:00+02:00']] as $invalidCuts)
+{
+    try
+    {
+        $workflow->split((int)$invalid['id'], $invalidCuts, 'dispatcher-a');
+        throw new RuntimeException('Ungültige Teilung muss abgelehnt werden.');
+    }
+    catch (InvalidArgumentException)
+    {
+    }
+    if ([$store->shifts, $store->audit] !== $beforeInvalid)
+    {
+        throw new RuntimeException('Abgewiesene Teilung darf weder Teilschichten noch Audit hinterlassen.');
+    }
+}
+try
+{
+    $workflow->update((int)$invalid['id'], 'assistant-new', 'ABC', str_repeat('x', 2001), 'dispatcher-a');
+    throw new RuntimeException('Ungültiger Kommentar muss das gesamte Update ablehnen.');
+}
+catch (InvalidArgumentException)
+{
+}
+if ([$store->shifts, $store->audit] !== $beforeInvalid)
+{
+    throw new RuntimeException('Abgewiesenes Update darf Zuweisung, Status und Audit nicht verändern.');
+}
+$store->failAudit = true;
+foreach (['split', 'update'] as $operation)
+{
+    try
+    {
+        if ($operation === 'split')
+        {
+            $workflow->split((int)$invalid['id'], ['2030-06-03T12:00:00+02:00'], 'dispatcher-a');
+        }
+        else
+        {
+            $workflow->update((int)$invalid['id'], 'assistant-new', 'ABC', 'Neu', 'dispatcher-a');
+        }
+        throw new LogicException('Auditfehler muss weitergegeben werden.');
+    }
+    catch (RuntimeException $exception)
+    {
+        if ($exception->getMessage() !== 'Synthetic audit failure.')
+        {
+            throw $exception;
+        }
+    }
+    if ([$store->shifts, $store->audit] !== $beforeInvalid)
+    {
+        throw new RuntimeException('Persistenzfehler muss Schichten und Audit gemeinsam zurückrollen.');
+    }
+}
+$store->failAudit = false;
+$store = new InMemoryShiftStore();
+$workflow = new ShiftWorkflow($store);
 $shift = $workflow->create('TeamA', 'west', '2030-06-03T08:00:00+02:00', '2030-06-03T20:00:00+02:00', 'Ersatz gesucht', 'day', 'dispatcher-a');
 if ($shift['state'] !== 'open' || $shift['source_template_key'] !== 'day') throw new RuntimeException('Neue Schicht ist nicht offen oder verliert die unveränderliche Vorlagenreferenz.');
 
 $parts = $workflow->split((int)$shift['id'], ['2030-06-03T13:30:00+02:00'], 'dispatcher-a');
 if (count($parts) !== 2 || $parts[0]['ends_at'] !== $parts[1]['starts_at'] || $store->get((int)$shift['id'])['state'] !== 'split') throw new RuntimeException('Beliebige lückenfreie Teilung ersetzt die Ursprungsschicht nicht korrekt.');
+$beforeRepeat = [$store->shifts, $store->audit];
+try
+{
+    $workflow->split((int)$shift['id'], ['2030-06-03T13:30:00+02:00'], 'dispatcher-a');
+    throw new RuntimeException('Erneute Teilung des Ursprungs muss abgelehnt werden.');
+}
+catch (DomainException)
+{
+}
+if ([$store->shifts, $store->audit] !== $beforeRepeat)
+{
+    throw new RuntimeException('Erneute Teilung darf keine weiteren Schichten oder Audit erzeugen.');
+}
 $listed = $store->listForBureaux(['west']);
 if (in_array('split', array_column($listed, 'state'), true)) throw new RuntimeException('Die Listing darf den Split-Ursprung nicht mehr ausliefern; nur die Teile bleiben übrig.');
 if (count(array_filter($listed, static fn(array $s): bool => $s['state'] === 'open')) !== 2) throw new RuntimeException('Nach dem Teilen müssen genau die beiden neuen Teile gelistet werden.');
