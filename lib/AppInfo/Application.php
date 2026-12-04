@@ -20,7 +20,7 @@ use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use OCP\Capabilities\ICapabilitiesManager;
+use OC\CapabilitiesManager;
 use OCP\IL10N;
 use OCP\INavigationManager;
 use OCP\IURLGenerator;
@@ -31,6 +31,6 @@ use Throwable;
 final class Application extends App implements IBootstrap {
     public const APP_ID='flz_akut';
     public function __construct(array $urlParams=[]){require_once dirname(__DIR__,2).'/vendor/flz-shared/php/vendor/autoload.php';parent::__construct(self::APP_ID,$urlParams);}
-    public function register(IRegistrationContext $context):void{$context->registerServiceAlias(ShiftStore::class,DbShiftStore::class);$context->registerServiceAlias(AkutPrivacySource::class,NextcloudAkutPrivacySource::class);$context->registerService(StandaloneNavigationListener::class,static function($c):StandaloneNavigationListener{try{$capabilities=$c->get(ICapabilitiesManager::class);}catch(Throwable){$capabilities=null;}return new StandaloneNavigationListener($c->get(IUserSession::class),$c->get(IAppManager::class),$c->get(INavigationManager::class),$capabilities,$c->get(IURLGenerator::class),$c->get(IL10N::class));});$context->registerEventListener(LoadAdditionalEntriesEvent::class,StandaloneNavigationListener::class);$context->registerEventListener(RegisterPersonalDataProvidersEvent::class,AkutProviderListener::class);$context->registerEventListener(RegisterProcessingMetadataProvidersEvent::class,AkutProviderListener::class);$context->registerEventListener(RegisterRetentionProvidersEvent::class,AkutProviderListener::class);$context->registerEventListener(RegisterPermissionProvidersEvent::class,AkutPermissionProviderListener::class);}
+    public function register(IRegistrationContext $context):void{$context->registerServiceAlias(ShiftStore::class,DbShiftStore::class);$context->registerServiceAlias(AkutPrivacySource::class,NextcloudAkutPrivacySource::class);$context->registerService(StandaloneNavigationListener::class,static function($c):StandaloneNavigationListener{try{$capabilities=$c->get(CapabilitiesManager::class);}catch(Throwable){$capabilities=null;}return new StandaloneNavigationListener($c->get(IUserSession::class),$c->get(IAppManager::class),$c->get(INavigationManager::class),$capabilities,$c->get(IURLGenerator::class),$c->get(IL10N::class));});$context->registerEventListener(LoadAdditionalEntriesEvent::class,StandaloneNavigationListener::class);$context->registerEventListener(RegisterPersonalDataProvidersEvent::class,AkutProviderListener::class);$context->registerEventListener(RegisterProcessingMetadataProvidersEvent::class,AkutProviderListener::class);$context->registerEventListener(RegisterRetentionProvidersEvent::class,AkutProviderListener::class);$context->registerEventListener(RegisterPermissionProvidersEvent::class,AkutPermissionProviderListener::class);}
     public function boot(IBootContext $context):void{}
 }
