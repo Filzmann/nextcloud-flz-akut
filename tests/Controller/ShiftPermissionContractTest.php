@@ -34,5 +34,14 @@ foreach (['AkutCapability::CONFIRM_HYCARE', 'AkutCapability::CONFIRM_PAPER'] as 
 if (!str_contains($source, 'assertBureau(') || !str_contains($source, 'authorizedShift(')) {
     throw new RuntimeException('Objekt- und Büroscope werden nicht gemeinsam serverseitig geprüft.');
 }
+foreach (['accept', 'update', 'contact'] as $method) {
+    $pattern = '/public function ' . preg_quote($method, '/') . '\\([^}]+?assertAssistantInTeam/s';
+    if (preg_match($pattern, $source) !== 1) {
+        throw new RuntimeException("{$method} prüft nicht, dass die Assistenz zum ASN-Team der Schicht gehört.");
+    }
+}
+if (preg_match('/private function assertAssistantInTeam[^}]+?AssistantTeamGuard::assertInTeam/s', $source) !== 1) {
+    throw new RuntimeException('assertAssistantInTeam muss den AssistantTeamGuard gegen das Schicht-Team aufrufen.');
+}
 
 echo "flz_akut shift permission controller contract tests passed\n";
