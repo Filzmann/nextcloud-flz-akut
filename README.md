@@ -36,5 +36,8 @@ tests/browser-ddev-smoke.sh
 - [Architektur](docs/architecture.md)
 - [Lokalisierungsinventar](docs/l10n-inventory.md)
 - [Manuelle Abnahme](docs/manual-acceptance.md)
+- [Handbuch](docs/manual/HANDBUCH.md)
 - [Offene Arbeit](ROADMAP.md)
 - [Änderungen](CHANGELOG.md)
+
+Die automatische Selbstauskunft hält ungeprüfte Freitext- und Kürzelinhalte zum Schutz Dritter zurück und weist diese Einschränkung sichtbar als `partial` aus; bekannte strukturierte Verfügbarkeitstags bleiben enthalten.
