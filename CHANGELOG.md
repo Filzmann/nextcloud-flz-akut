@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Security-Audit: Die automatische Selbstauskunft gibt AS-Freitext und Kürzel nicht mehr ungeprüft aus. Strukturierte Verfügbarkeitstags bleiben erhalten; zurückgehaltene Inhalte und beschädigte Profilwerte werden als `partial` mit Drittpersonenprüfhinweis ausgewiesen. Regressionstests prüfen die echte Providerprojektion.
 
 - Reviewkorrektur: Schichtmutationen und Audit werden gemeinsam atomar gespeichert; bestehende Schichten werden vor Lesen und Validierung serialisiert. Ungültige Teilungen und kombinierte Updates hinterlassen keine Änderungen.
 - AS-Metadaten-Endpunkt eingeschränkt: Ein Request ändert entweder AS-Info oder Kommentar mit genau einem nativen UserConfig-Schreibzugriff. Kombinierte Requests werden mit HTTP 400 vor jedem Schreiben abgelehnt; die vorhandene Oberfläche speichert beide Feldgruppen bereits getrennt. Speicherformat und vorhandene Werte bleiben erhalten.

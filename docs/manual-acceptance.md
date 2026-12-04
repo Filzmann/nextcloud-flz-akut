@@ -55,3 +55,45 @@ bash ../flz_akut/tests/runtime/validate-flz-organization-integration.sh
 Bei der letzten lokalen DDEV-Prüfung meldete der Organisationsgateway `AVAILABLE`; der `HolidayGateway` ließ sich per Nextcloud-DI auflösen. Der Nachweis ruft den Feiertagsprovider nicht ab und prüft weder HTTP-Abruf noch Cacheinhalt. Browserbedienung und Provider-Aktivierungs-/Deaktivierungs-Lifecycle wurden damit nicht erneut abgenommen.
 - [ ] Suchbogen: Passende Kapazitätsmeldungen aus flz_kapazitaet erscheinen als Badge (•/F/S/T/N) in der Schichtzelle — nacht nur an Nachtschichten (> Hälfte 00:00–06:00 Uhr Instanz-Zeitzone), tag nur an Tagschichten, früh/spät nach Beginn vor/ab 12:00 Uhr; ohne installierte flz_kapazitaet erscheinen keine Badges und kein Fehler.
 - [ ] Suchbogen: „+ Zeile hinzufügen“ ergänzt eine manuelle AS-Zeile (UID oder Name) mit Ja/Nein je offener Schicht, Tel/SMS/Kommentar; „Entf.“ entfernt sie wieder.
+
+- [ ] Selbstauskunft mit synthetischer Drittpersonennotiz und internem AS-Kommentar: keine Rohtexte oder Kürzel in der automatischen Ausgabe; bekannte Verfügbarkeitstags bleiben enthalten und der Bericht meldet `partial` mit Drittpersonenprüfhinweis.
+
+## Bedienungsregression (Release-Gate)
+
+Verbindliches Prinzip ab 2026-12-04: „Was funktioniert, darf bleiben“. Vor
+jedem Release ist eine nachvollziehbare Auswirkungsanalyse des erlernten
+Bedienablaufs zu dokumentieren; unbegründete Bedienungsregressionen oder
+fehlende verpflichtende Nachweise blockieren die reguläre Freigabe. Details
+stehen im lokalen Skill `work-in-nextcloud-app` (Abschnitt „UI and
+accessibility contract“).
+
+Dokumentierter Referenzstand bei Einführung (2026-12-04): kein freigegebener Tag vorhanden; Entwicklungsreferenzstand `5fba142` (HEAD), Nextcloud 35.0.3 (lokale DDEV-Runtime) – als Entwicklungsstand, nicht als freigegeben, kennzeichnen.
+
+Automatisierter semantischer Browser-Smoke (lokales DDEV, synthetischer Testnutzer `flz-smoke`, 2026-12-04, Stand `5fba142`, Nextcloud 35.0.3, synthetische Daten, keine Pixelvergleiche): BESTANDEN – HTTP 200; Menüpunkt „Akut“/App-Root sichtbar, Bezeichnung korrekt (semantischer Smoke; repo-eigenes Modul bleibt das tiefere Legacy-Flow). Flow: `tests/js/browser-ddev-smoke.mjs` über `scripts/browser-ddev-smoke.sh` (Parent).
+
+| Feld | Eintrag |
+|---|---|
+| Referenzstand (Release/Tag/Commit) | |
+| Plattformversion (Nextcloud) | |
+| Referenzstand freigegeben? | [ ] ja [ ] nein – dann eindeutig als Entwicklungsreferenzstand kennzeichnen, nicht als freigegeben ausgeben |
+| Betroffene Rollen | |
+| Betroffene Kernabläufe | |
+
+
+Kernabläufe anhand stabiler semantischer Merkmale prüfen: notwendige Aktionen
+auffindbar, Bezeichnungen und Reihenfolge nachvollziehbar, Navigation und
+Kernabläufe erhalten, Berechtigungsgrenzen korrekt; bei relevanter Änderung
+zusätzlich Tastatur/Fokus, responsive Ansicht, Fehlersituationen und fachliche
+Standardwerte. Visuelle Vergleiche nur mit synthetischen Testdaten und nach
+bewusster Prüfung. Ergebnis je Kernablauf dokumentieren (bestanden /
+fehlgeschlagen / nicht geprüft / nicht betroffen mit Begründung); die
+projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
+
+| ID | Kernablauf | Geprüfte semantische Merkmale | Ergebnis | Warum/Beleg/Abweichung |
+|---|---|---|---|---|
+| R1 | App lässt sich frisch installieren und die drei Tabellen sowie der tägliche Retention-Job existieren. | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R2 | BO, EB, Büroleitung und Stellvertretende Büroleitung erhalten im Ausgangszustand alle acht Einzelrechte ausschließlic... | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R3 | Im Nextcloud-Adminbereich lässt sich jede der acht Berechtigungen unabhängig einer oder mehreren der vier Organigramm... | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R4 | Entzug eines einzelnen Rechts entfernt nur die zugehörige Aktion aus der Oberfläche und wird am API-Endpunkt serverse... | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R5 | Eine fachlich berechtigte Person mit fremdem Bürobereich kann einen Fall weder lesen noch verändern. | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R6 | Fehlende flz_organization-Verträge, Rollen oder Nextcloud-Gruppen führen sichtbar und serverseitig zum Rechteentzug. | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
