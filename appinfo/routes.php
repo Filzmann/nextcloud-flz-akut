@@ -1,6 +1,7 @@
 <?php
 return ['routes'=>[
  ['name'=>'page#index','url'=>'/','verb'=>'GET'],
+ ['name'=>'page#firstStart','url'=>'/erststart','verb'=>'GET'],
  ['name'=>'page#search','url'=>'/suchbogen','verb'=>'GET'],
  ['name'=>'shift#state','url'=>'/api/state','verb'=>'GET'],
  ['name'=>'shift#create','url'=>'/api/shifts','verb'=>'POST'],
@@ -16,6 +17,7 @@ return ['routes'=>[
  ['name'=>'retention#show','url'=>'/api/privacy/retention','verb'=>'GET'],
  ['name'=>'retention#save','url'=>'/api/privacy/retention','verb'=>'POST'],
  ['name'=>'permission_settings#save','url'=>'/api/admin/permissions','verb'=>'PUT'],
+ ['name'=>'permission_settings#defer','url'=>'/api/admin/permissions/defer','verb'=>'POST'],
  ['name'=>'admin_settings#save_mail_template','url'=>'/api/admin/mail-template','verb'=>'PUT'],
  ['name'=>'admin_settings#save_office_day_start','url'=>'/api/admin/office-day-start','verb'=>'PUT'],
 ]];

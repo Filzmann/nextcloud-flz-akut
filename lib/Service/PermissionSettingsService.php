@@ -15,12 +15,23 @@ final class PermissionSettingsService {
     public const DEFAULT_ROLE_KEYS = ['office', 'eb', 'bl', 'deputy_bl'];
 
     private const CONFIG_PREFIX = 'permission_roles_';
+    private const FIRST_START_DONE = 'first_start_done';
 
     public function __construct(
         private IAppConfig $config,
         private OrganizationGateway $organization,
         private IGroupManager $groups,
     ) {}
+
+    /** Erststart abgeschlossen, sobald die Rechtezuordnung mindestens einmal gespeichert oder ausdrücklich verschoben wurde. */
+    public function firstStartDone(): bool {
+        return $this->config->getValueString(self::APP_ID, self::FIRST_START_DONE, '') === '1';
+    }
+
+    /** „Später einrichten“: Erststart abschließen, ohne die Zuordnung zu verändern. */
+    public function defer(): void {
+        $this->config->setValueString(self::APP_ID, self::FIRST_START_DONE, '1');
+    }
 
     /** @return array<string,list<string>> */
     public function current(): array {
@@ -142,6 +153,7 @@ final class PermissionSettingsService {
         foreach ($validated as $capability => $roleKeys) {
             $this->config->setValueString(self::APP_ID, self::CONFIG_PREFIX . $capability, self::encode($roleKeys));
         }
+        $this->config->setValueString(self::APP_ID, self::FIRST_START_DONE, '1');
         return $this->current();
     }
 

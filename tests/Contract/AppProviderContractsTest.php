@@ -124,7 +124,10 @@ namespace {
                     'bl' => ['groupId' => 'BL', 'label' => 'Büroleitung'],
                     'deputy_bl' => ['groupId' => 'StvBL', 'label' => 'Stellvertretende Büroleitung'],
                 ],
-                'areas' => ['nord' => ['groupId' => 'Bereich-Nordost', 'label' => 'Nord']],
+                'areas' => [
+                    'nord' => ['groupId' => 'Bereich-Nordost', 'label' => 'Nord'],
+                    'west' => ['groupId' => 'Bereich-West', 'label' => 'West'],
+                ],
             ];
         }
     };
@@ -141,13 +144,27 @@ namespace {
     };
     $permissionSettings = new PermissionSettingsService($config, $availableGateway, $groups);
     $permissions = (new AkutPermissionProvider($availableGateway, $permissionSettings))->collect();
-    if (!$permissions->complete() || count($permissions->rules()) !== 10) throw new RuntimeException('Verfügbare Organisation muss acht getrennte Büroregeln und zwei Einstellungsregeln liefern.');
+    // Zwei Bereiche im Organigramm dürfen nicht zu bereichsspezifischen Regeln führen:
+    // jedes Akutrecht wird genau einmal "für das eigene Büro" ausgegeben (8 + 2 Einstellungsregeln).
+    if (!$permissions->complete() || count($permissions->rules()) !== 10) throw new RuntimeException('Verfügbare Organisation muss acht büroübergreifende Akutregeln und zwei Einstellungsregeln liefern, unabhängig von der Bereichsanzahl.');
     foreach (array_slice($permissions->rules(), 0, 8) as $rule) {
-        if ($rule->condition()->operator() !== 'all' || count($rule->condition()->children()) !== 2) {
-            throw new RuntimeException('Bürorechte müssen Rolle und Bürobereich gemeinsam verlangen.');
+        if ($rule->objectName() !== 'Eigenes Büro' || $rule->scope() !== 'bureau:own') {
+            throw new RuntimeException('Akutregeln müssen einmalig auf das eigene Büro lauten, nicht pro Bereich.');
         }
-        if ($rule->condition()->children()[0]->operator() !== 'any' || count($rule->condition()->children()[0]->children()) !== 4) {
+        $condition = $rule->condition();
+        if ($condition->operator() === 'all') {
+            throw new RuntimeException('Bürorechte dürfen nicht mehr mit einem konkreten Bürobereich UND-verknüpft werden.');
+        }
+        $roleGroups = $condition->operator() === 'any'
+            ? array_map(static fn($child) => $child->groupId(), $condition->children())
+            : [$condition->groupId()];
+        if (count($roleGroups) !== 4) {
             throw new RuntimeException('Jedes Bürorecht muss die vier bestätigten Defaultrollen alternativ auswerten.');
+        }
+        foreach ($roleGroups as $groupId) {
+            if (is_string($groupId) && str_contains($groupId, 'Bereich-')) {
+                throw new RuntimeException('Bürorechte dürfen keine Bereichsgruppe als Bedingung enthalten; der Bereich folgt zur Laufzeit aus dem eigenen Büro.');
+            }
         }
     }
     $missingGateway = new class extends OrganizationGateway {
