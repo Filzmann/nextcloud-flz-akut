@@ -14,6 +14,7 @@ use OCA\FlzAkut\Service\AssistantInfoService;
 use OCA\FlzAkut\Service\MaKuerzelService;
 use OCA\FlzAkut\Service\AccessService;
 use OCA\FlzAkut\Service\AkutCapability;
+use OCA\FlzAkut\Service\AssistantTeamGuard;
 use OCA\FlzAkut\Service\HolidayGateway;
 use OCA\FlzAkut\Service\MailTemplateService;
 use OCA\FlzAkut\Service\OfficeDayService;
@@ -54,13 +55,13 @@ final class ShiftController extends Controller {
     #[NoAdminRequired]
     public function split(int $id,string $cutPointsJson):DataResponse{return$this->respond(function()use($id,$cutPointsJson):array{$this->authorizedShift($id,AkutCapability::SPLIT);$cuts=json_decode($cutPointsJson,true);if(!is_array($cuts)||!array_is_list($cuts))throw new \InvalidArgumentException('Teilungszeiten sind ungültig.');return['parts'=>$this->workflow->split($id,array_map('strval',$cuts),$this->access->currentUid())];});}
     #[NoAdminRequired]
-    public function accept(int $id,string $assistantUid,string $maLabel,string $mediatedAt,bool $informedAsn=false):DataResponse{return$this->respond(function()use($id,$assistantUid,$maLabel,$mediatedAt,$informedAsn):array{$this->authorizedShift($id,AkutCapability::ASSIGN);return['shift'=>$this->workflow->accept($id,$assistantUid,$maLabel,$mediatedAt,$informedAsn,$this->access->currentUid())];});}
+    public function accept(int $id,string $assistantUid,string $maLabel,string $mediatedAt,bool $informedAsn=false):DataResponse{return$this->respond(function()use($id,$assistantUid,$maLabel,$mediatedAt,$informedAsn):array{$shift=$this->authorizedShift($id,AkutCapability::ASSIGN);$this->assertAssistantInTeam($shift,$assistantUid);return['shift'=>$this->workflow->accept($id,$assistantUid,$maLabel,$mediatedAt,$informedAsn,$this->access->currentUid())];});}
     #[NoAdminRequired]
-    public function update(int $id,?string $assistantUid=null,?string $maLabel=null,?string $comment=null):DataResponse{return$this->respond(function()use($id,$assistantUid,$maLabel,$comment):array{$shift=$this->store->get($id);if($shift===null)throw new \DomainException('Schicht nicht gefunden.');$bureau=(string)$shift['bureau_key'];if($assistantUid!==null||$maLabel!==null)$this->access->assertBureau(AkutCapability::ASSIGN,$bureau);if($comment!==null)$this->access->assertBureau(AkutCapability::CREATE,$bureau);return['shift'=>$this->workflow->update($id,$assistantUid,$maLabel,$comment,$this->access->currentUid())];});}
+    public function update(int $id,?string $assistantUid=null,?string $maLabel=null,?string $comment=null):DataResponse{return$this->respond(function()use($id,$assistantUid,$maLabel,$comment):array{$shift=$this->store->get($id);if($shift===null)throw new \DomainException('Schicht nicht gefunden.');$bureau=(string)$shift['bureau_key'];if($assistantUid!==null||$maLabel!==null)$this->access->assertBureau(AkutCapability::ASSIGN,$bureau);if($assistantUid!==null)$this->assertAssistantInTeam($shift,$assistantUid);if($comment!==null)$this->access->assertBureau(AkutCapability::CREATE,$bureau);return['shift'=>$this->workflow->update($id,$assistantUid,$maLabel,$comment,$this->access->currentUid())];});}
     #[NoAdminRequired]
     public function reopen(int $id):DataResponse{return$this->respond(function()use($id):array{$this->authorizedShift($id,AkutCapability::REOPEN);return['shift'=>$this->workflow->reopen($id,$this->access->currentUid())];});}
     #[NoAdminRequired]
-    public function contact(int $id,string $assistantUid,string $channel,string $outcome,string $contactedAt,string $reason='',string $note=''):DataResponse{return$this->respond(function()use($id,$assistantUid,$channel,$outcome,$contactedAt,$reason,$note):array{$shift=$this->authorizedShift($id,AkutCapability::CONTACT);$team=$this->team($shift['team_code'],$shift['bureau_key']);if(!in_array($assistantUid,array_column($team['assistants'],'uid'),true))throw new \DomainException('Assistenz gehört nicht zum ASN-Team.');return['attempt'=>$this->workflow->addContact($id,$assistantUid,$channel,$outcome,$contactedAt,$this->access->currentUid(),$reason===''?null:$reason,$note===''?null:$note)];});}
+    public function contact(int $id,string $assistantUid,string $channel,string $outcome,string $contactedAt,string $reason='',string $note=''):DataResponse{return$this->respond(function()use($id,$assistantUid,$channel,$outcome,$contactedAt,$reason,$note):array{$shift=$this->authorizedShift($id,AkutCapability::CONTACT);$this->assertAssistantInTeam($shift,$assistantUid);return['attempt'=>$this->workflow->addContact($id,$assistantUid,$channel,$outcome,$contactedAt,$this->access->currentUid(),$reason===''?null:$reason,$note===''?null:$note)];});}
     #[NoAdminRequired]
     public function saveAssistantMeta(string $assistantUid, ?string $tagsJson = null, ?string $note = null, ?string $comment = null): DataResponse
     {
@@ -106,6 +107,7 @@ final class ShiftController extends Controller {
     /** @param list<array> $shifts @return list<array> */
     private function contactsOf(array $shifts):array{return array_map(static fn(array $c):array=>['id'=>(int)$c['id'],'shiftId'=>(int)$c['shift_id'],'assistantUid'=>(string)$c['assistant_uid'],'channel'=>(string)$c['channel'],'outcome'=>(string)$c['outcome'],'contactedAt'=>(string)$c['contacted_at'],'reason'=>$c['reason']===null?null:(string)$c['reason'],'note'=>$c['note']===null?null:(string)$c['note']],$this->store->listContactsForShifts(array_map(static fn(array $s):int=>(int)$s['id'],$shifts)));}
     private function authorizedShift(int $id,string $capability):array{$shift=$this->store->get($id);if($shift===null)throw new \DomainException('Schicht nicht gefunden.');$this->access->assertBureau($capability,(string)$shift['bureau_key']);return$shift;}
+    private function assertAssistantInTeam(array $shift,string $assistantUid):void{AssistantTeamGuard::assertInTeam($this->team((string)$shift['team_code'],(string)$shift['bureau_key']),$assistantUid);}
     private function team(string $teamCode,string $bureauKey):array{$catalog=$this->catalog->teams([$bureauKey]);if($catalog['status']!=='AVAILABLE')throw new \DomainException('Planer-Vertrag ist nicht verfügbar.');foreach($catalog['teams']as$team)if($team['teamCode']===$teamCode&&$team['bureauKey']===$bureauKey)return$team;throw new \DomainException('ASN-Team ist diesem Büro nicht zugeordnet.');}
     private function respond(callable $callback): DataResponse
     {

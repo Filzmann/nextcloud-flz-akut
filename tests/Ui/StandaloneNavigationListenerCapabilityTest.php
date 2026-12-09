@@ -3,179 +3,128 @@
 declare(strict_types=1);
 
 /**
- * TDD tests for SuiteMenuCapability consumer rule in StandaloneNavigationListener
- * 
- * Contract: Consumer apps show their own navigation entry when:
- * - orgsuite is NOT enabled for user (existing behavior, covered in StandaloneNavigationListenerTest.php)
- * - orgsuite IS enabled for user AND SuiteMenuCapability returns menu_enabled === false (NEW)
- * 
- * Consumer apps do NOT show their own navigation entry when:
- * - orgsuite IS enabled for user AND SuiteMenuCapability returns menu_enabled === true
- * - orgsuite IS enabled for user AND SuiteMenuCapability is missing/throws (defensive default)
- * 
- * This test file covers cases (b), (c), and (d) from the shared contract.
- * Case (a) is covered in the existing StandaloneNavigationListenerTest.php
+ * Strukturtest für die Migration auf das Kategorie-A-Modul SuiteNavigation
+ * aus flz_shared 0.5.0 (orgsuite-SuiteMenuCapability-Consumer-Regel Simon
+ * 2026-12-01):
+ *
+ * Contract: Der app-lokale StandaloneNavigationListener ist eine dünne
+ * Subklasse des Vendor-Listeners und konsumiert den öffentlichen
+ * SuiteMenuCapability-Vertrag ausschließlich über die öffentliche
+ * DI-registrierten nativen CapabilitiesManager OC\CapabilitiesManager (Vendor
+ * SuiteMenuReader; NC 35 bietet keine oeffentliche OCP-Reader-Schnittstelle, der
+ * NC-Kern injiziert dieselbe Klasse). Server::get und die nicht existente
+ * OCP\Capabilities\ICapabilitiesManager duerfen nicht verwendet werden.
+ * Ein app-lokaler SuiteMenuGateway existiert nicht.
+ *
+ * Behavior cases a-h are covered in StandaloneNavigationListenerTest.php;
+ * this file verifies the wiring structure and syntax.
  */
 
-namespace OCP\EventDispatcher {
-    class Event {}
-    interface IEventListener { public function handle(Event $event): void; }
-}
-namespace OCP\Navigation\Events {
-    class LoadAdditionalEntriesEvent extends \OCP\EventDispatcher\Event {}
-}
-namespace OCP {
-    interface IUser {}
-    interface IUserSession { public function getUser(): ?IUser; }
-    interface IURLGenerator {
-        public function linkToRoute(string $routeName, array $arguments = []): string;
-        public function imagePath(string $appName, string $file): string;
-    }
-    interface IL10N {
-        public function t(string $text, array $parameters = []): string;
-    }
-    interface INavigationManager {
-        public const TYPE_APPS = 'link';
-        public function add(callable $entry): void;
-    }
-    class Server {
-        private static $mockInstances = [];
-        public static function mock(string $className, $instance): void {
-            self::$mockInstances[$className] = $instance;
-        }
-        public static function get(string $className) {
-            if (isset(self::$mockInstances[$className])) {
-                return self::$mockInstances[$className];
-            }
-            throw new \RuntimeException("Mock not configured for: $className");
-        }
+echo "SuiteNavigation vendor migration tests for flz_akut\n";
+
+$root = dirname(__DIR__, 2);
+$listenerFile = $root . '/lib/Listener/StandaloneNavigationListener.php';
+$listenerContent = file_get_contents($listenerFile);
+
+// The listener must be a thin subclass of the vendor SuiteNavigation listener
+$listenerRequired = [
+    'extends SuiteStandaloneNavigationListener' => 'Subklasse des Vendor-StandaloneNavigationListener',
+    'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => 'Vendor-Basis-Namespace (flz_shared 0.5.0)',
+    'SuiteMenuReader' => 'Konsumiert den Vendor-SuiteMenuReader',
+    'OC\\CapabilitiesManager' => 'DI-registrierter nativer CapabilitiesManager (NC 35: keine oeffentliche OCP-Reader-Schnittstelle)',
+    'INavigationManager::TYPE_APPS' => 'Korrekte OCP\\INavigationManager-Schnittstelle mit TYPE_APPS',
+    "'flz_akut'" => 'App-ID an den Vendor-Listener',
+    "'flz'" => 'Suite-Schluessel flz an den Vendor-Listener',
+    'flz_akut.page.index' => 'Route des Eintrags',
+    'Akutschichtvermittlung' => 'Lokalisierter Name des Eintrags',
+    '86' => 'Order constant is preserved',
+];
+$missing = [];
+foreach ($listenerRequired as $element => $description) {
+    if (strpos($listenerContent, (string)$element) === false) {
+        $missing[] = $description;
     }
 }
-namespace OCP\App {
-    interface IAppManager { public function isEnabledForUser($appId, $user = null): bool; }
+// NC 35: keine oeffentliche OCP-Reader-Schnittstelle; der Listener nutzt den DI-registrierten OC\CapabilitiesManager. Server::get und OCP\Capabilities\ICapabilitiesManager bleiben verboten.
+if (strpos($listenerContent, 'OCP\\Capabilities\\ICapabilitiesManager') !== false
+    || strpos($listenerContent, 'Server::get') !== false
+    || strpos($listenerContent, 'OCA\\FlzAkut\\Service\\SuiteMenuGateway') !== false
+    || strpos($listenerContent, 'OCP\\Navigation\\INavigationManager') !== false) {
+    $missing[] = 'Listener darf weder die nicht existente OCP\\Capabilities\\ICapabilitiesManager noch Server::get noch einen SuiteMenuGateway noch OCP\\Navigation\\INavigationManager verwenden; Capability-Vertrag laeuft ueber OC\\CapabilitiesManager';
+}
+if ($missing !== []) {
+    throw new \RuntimeException('Listener-Implementierung fehlt: ' . implode(', ', $missing));
 }
 
-namespace OCA\FlzAkut\Tests\TestDoubles {
-    class CapabilitiesManager {
-        private array $capabilities;
-        public function __construct(array $capabilities) {
-            $this->capabilities = $capabilities;
-        }
-        public function getCapabilities(): array {
-            return $this->capabilities;
-        }
+// The app-local SuiteMenuGateway must be gone; the vendor bundle must exist at 0.5.0
+if (is_file($root . '/lib/Service/SuiteMenuGateway.php')) {
+    throw new \RuntimeException('Ein app-lokaler SuiteMenuGateway darf nicht existieren (Vendor SuiteMenuReader wird genutzt).');
+}
+$lockFile = $root . '/vendor/flz-shared/flz-shared.lock.json';
+if (!is_file($lockFile)) {
+    throw new \RuntimeException('Vendor-Bundle vendor/flz-shared fehlt.');
+}
+$lock = json_decode((string)file_get_contents($lockFile), true, 512, JSON_THROW_ON_ERROR);
+if (($lock['packages']['php']['version'] ?? null) !== '0.5.0') {
+    throw new \RuntimeException('Vendor-Bundle muss flz_shared PHP-Runtime 0.5.0 sein.');
+}
+if (($lock['app_id'] ?? null) !== 'flz_akut'
+    || ($lock['app_namespace'] ?? null) !== 'FlzAkut'
+    || ($lock['php_namespace'] ?? null) !== 'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared') {
+    throw new \RuntimeException('Vendor-Bundle-Lock muss app-id/app-namespace/php_namespace korrekt belegen.');
+}
+$vendorListener = $root . '/vendor/flz-shared/php/src/SuiteNavigation/StandaloneNavigationListener.php';
+$vendorReader = $root . '/vendor/flz-shared/php/src/SuiteNavigation/SuiteMenuReader.php';
+foreach ([$vendorListener, $vendorReader] as $file) {
+    if (!is_file($file)) {
+        throw new \RuntimeException('Vendor-Bundle enthaelt das SuiteNavigation-Modul nicht: ' . $file);
     }
-    
-    class ThrowingCapabilitiesManager {
-        public function getCapabilities(): array {
-            throw new \RuntimeException('Simulated capability error');
-        }
+}
+// The vendor module must use the correct OCP\INavigationManager interface
+$vendorContent = (string)file_get_contents($vendorListener);
+if (!str_contains($vendorContent, 'use OCP\\INavigationManager;')
+    || str_contains($vendorContent, 'OCP\\Navigation\\INavigationManager')) {
+    throw new \RuntimeException('Vendor-StandaloneNavigationListener muss OCP\\INavigationManager (nicht OCP\\Navigation\\INavigationManager) verwenden.');
+}
+
+// Wiring: Application lädt den Bundle-Autoloader und registriert den Listener
+$application = (string)file_get_contents($root . '/lib/AppInfo/Application.php');
+$vendorRequire = "require_once dirname(__DIR__,2).'/vendor/flz-shared/php/vendor/autoload.php'";
+if (!str_contains($application, $vendorRequire)) {
+    throw new \RuntimeException('Application.php muss den flz_shared-Bundle-Autoloader im Konstruktor laden.');
+}
+if (!str_contains($application, 'LoadAdditionalEntriesEvent::class')
+    || !str_contains($application, 'StandaloneNavigationListener::class')) {
+    throw new \RuntimeException('Standalone-Navigation ist in Application.php nicht registriert.');
+}
+
+// Wiring: tests/bootstrap.php registriert den Bundle-Autoloader VOR dem app-lokalen Autoloader
+$bootstrap = (string)file_get_contents($root . '/tests/bootstrap.php');
+$posBundle = strpos($bootstrap, "vendor/flz-shared/php/vendor/autoload.php");
+$posLocal = strpos($bootstrap, 'spl_autoload_register');
+if ($posBundle === false || $posLocal === false || $posBundle > $posLocal) {
+    throw new \RuntimeException('tests/bootstrap.php muss den Bundle-Autoloader vor dem app-lokalen Autoloader registrieren.');
+}
+
+// .gitignore: vendor/* ignoriert, aber vendor/flz-shared/ samt Inhalt negiert
+$gitignore = (string)file_get_contents($root . '/.gitignore');
+foreach (['/vendor/*', '!/vendor/flz-shared/', '!/vendor/flz-shared/**'] as $line) {
+    if (!str_contains($gitignore, $line)) {
+        throw new \RuntimeException('.gitignore fehlt die flz-shared-Negation: ' . $line);
     }
 }
 
-namespace {
-    use OCA\FlzAkut\Listener\StandaloneNavigationListener;
-    use OCA\FlzAkut\Tests\Support\FakeL10N;
-    use OCA\FlzAkut\Tests\TestDoubles\CapabilitiesManager;
-    use OCA\FlzAkut\Tests\TestDoubles\ThrowingCapabilitiesManager;
-    use OCP\App\IAppManager;
-    use OCP\EventDispatcher\Event;
-    use OCP\INavigationManager;
-    use OCP\IURLGenerator;
-    use OCP\IUser;
-    use OCP\IUserSession;
-    use OCP\Navigation\Events\LoadAdditionalEntriesEvent;
-    use OCP\Server;
-
-    require_once __DIR__ . '/../bootstrap.php';
-
-    echo "Testing SuiteMenuCapability consumer rule for flz_akut\n";
-
-    // Setup common mocks
-    $user = new class implements IUser {};
-    $session = new class($user) implements IUserSession {
-        public function __construct(private ?IUser $user) {}
-        public function getUser(): ?IUser { return $this->user; }
-    };
-    
-    $navigation = new class implements INavigationManager {
-        public array $entries = [];
-        public function add(callable $entry): void { $this->entries[] = $entry; }
-    };
-    $url = new class implements IURLGenerator {
-        public function linkToRoute(string $routeName, array $arguments = []): string {
-            return '/route/' . $routeName;
-        }
-        public function imagePath(string $appName, string $file): string {
-            return '/image/' . $appName . '/' . $file;
-        }
-    };
-    $l10n = new FakeL10N();
-    
-    $apps = new class implements IAppManager {
-        public function isEnabledForUser($appId, $user = null): bool {
-            return $appId === 'orgsuite';
-        }
-    };
-
-    // Test case (b): orgsuite enabled + menu_enabled true -> NO entry
-    echo "Test (b): orgsuite enabled, menu_enabled=true -> should NOT show entry\n";
-    $navigation->entries = [];
-    Server::mock('\OC\CapabilitiesManager', new CapabilitiesManager(['orgsuite' => ['menu_enabled' => true]]));
-    $listener = new StandaloneNavigationListener($session, $apps, $navigation, $url, $l10n);
-    $listener->handle(new LoadAdditionalEntriesEvent());
-    if (count($navigation->entries) !== 0) {
-        throw new RuntimeException('Test (b) failed: own entry shown when menu_enabled=true');
+// Verify syntax
+foreach (['lib/Listener/StandaloneNavigationListener.php', 'lib/AppInfo/Application.php'] as $file) {
+    $phpCheck = shell_exec('php -l ' . escapeshellarg($root . '/' . $file) . ' 2>&1');
+    if (strpos($phpCheck, 'No syntax errors detected') === false) {
+        throw new \RuntimeException('Syntax errors in ' . $file . ': ' . $phpCheck);
     }
-    echo "  PASS: No entry registered\n";
-
-    // Test case (c): orgsuite enabled + menu_enabled false -> own entry
-    echo "Test (c): orgsuite enabled, menu_enabled=false -> should show entry\n";
-    $navigation->entries = [];
-    Server::mock('\OC\CapabilitiesManager', new CapabilitiesManager(['orgsuite' => ['menu_enabled' => false]]));
-    $listener = new StandaloneNavigationListener($session, $apps, $navigation, $url, $l10n);
-    $listener->handle(new LoadAdditionalEntriesEvent());
-    if (count($navigation->entries) !== 1) {
-        throw new RuntimeException('Test (c) failed: expected 1 entry, got ' . count($navigation->entries));
-    }
-    $entry = ($navigation->entries[0])();
-    if (($entry['id'] ?? null) !== 'flz_akut') {
-        throw new RuntimeException('Test (c) failed: wrong entry ID');
-    }
-    echo "  PASS: Entry registered\n";
-
-    // Test case (d): orgsuite enabled + capability throws -> NO entry
-    echo "Test (d): orgsuite enabled, Server::get throws -> should NOT show entry\n";
-    $navigation->entries = [];
-    Server::mock('\OC\CapabilitiesManager', new ThrowingCapabilitiesManager());
-    $listener = new StandaloneNavigationListener($session, $apps, $navigation, $url, $l10n);
-    $listener->handle(new LoadAdditionalEntriesEvent());
-    if (count($navigation->entries) !== 0) {
-        throw new RuntimeException('Test (d) failed: own entry shown when capability throws');
-    }
-    echo "  PASS: No entry registered (exception caught)\n";
-
-    // Test case (b variant): orgsuite enabled + menu_enabled missing -> NO entry
-    echo "Test (b-variant): orgsuite enabled, menu_enabled missing -> should NOT show entry\n";
-    $navigation->entries = [];
-    Server::mock('\OC\CapabilitiesManager', new CapabilitiesManager(['orgsuite' => []]));
-    $listener = new StandaloneNavigationListener($session, $apps, $navigation, $url, $l10n);
-    $listener->handle(new LoadAdditionalEntriesEvent());
-    if (count($navigation->entries) !== 0) {
-        throw new RuntimeException('Test (b-variant) failed: own entry shown when menu_enabled missing');
-    }
-    echo "  PASS: No entry registered\n";
-
-    // Test case (b variant 2): orgsuite enabled + orgsuite capability missing -> NO entry
-    echo "Test (b-variant2): orgsuite enabled, no orgsuite in capabilities -> should NOT show entry\n";
-    $navigation->entries = [];
-    Server::mock('\OC\CapabilitiesManager', new CapabilitiesManager([]));
-    $listener = new StandaloneNavigationListener($session, $apps, $navigation, $url, $l10n);
-    $listener->handle(new LoadAdditionalEntriesEvent());
-    if (count($navigation->entries) !== 0) {
-        throw new RuntimeException('Test (b-variant2) failed: own entry shown when orgsuite capability missing');
-    }
-    echo "  PASS: No entry registered\n";
-
-    echo "\nAll SuiteMenuCapability consumer rule tests passed for flz_akut\n";
 }
+
+echo "* Listener ist duenne Vendor-Subklasse (flz_shared 0.5.0 SuiteNavigation): PASS\n";
+echo "* Capability-Vertrag via DI-registriertem OC\\CapabilitiesManager/SuiteMenuReader (fail-closed), kein Server::get: PASS\n";
+echo "* Kein app-lokaler SuiteMenuGateway, Vendor-Bundle 0.5.0 gelockt: PASS\n";
+echo "* Wiring (Application-Autoload, bootstrap-Reihenfolge, .gitignore): PASS\n";
+echo "* Syntax validation: PASS\n";
+echo "\nSuiteNavigation vendor migration tests for flz_akut completed successfully.\n";
