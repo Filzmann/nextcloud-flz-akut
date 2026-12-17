@@ -8,9 +8,8 @@ Lesen, Anlegen, Teilen, Kontaktdokumentation, Vermittlung, Wiederöffnung sowie 
 
 Laufzeitvoraussetzungen sind die getrennten Kategorie-B-Apps flz_organization für Organisation und Feiertage sowie FlzPlaner für ASN-Team, Einzelbüro, Team-AS und Schichtvorlagen. Fehlende, deaktivierte, inkompatible oder fehlerhafte Verträge führen zu einem sichtbaren, nicht berechtigenden Zustand. Für Organisation und Feiertage gibt es keinen LocalBase-Fallback; veraltete Organisationswerte können dadurch keine Rechte oder Dringlichkeit begründen.
 
-Der noch nicht migrierte gemeinsame Navigationskatalog liegt weiterhin in LocalBase; dies ist eine getrennte Infrastrukturabhängigkeit und keine Quelle für Organisations- oder Feiertagsdaten. LocalBase führt die App als navigierbares Entwicklungsprodukt. Bei aktiver
-OrgSuite erscheint sie im gemeinsamen FLZ-Menü; ohne OrgSuite bleibt der
-eigenständige Einstieg verfügbar. Die Navigation erteilt keine Fachrechte.
+Der noch nicht migrierte gemeinsame Navigationskatalog liegt weiterhin in LocalBase; dies ist eine getrennte Infrastrukturabhängigkeit und keine Quelle für Organisations- oder Feiertagsdaten. LocalBase führt die App als navigierbares Entwicklungsprodukt. Der Standalone-Navigationseintrag konsumiert das zentrale Modul `SuiteNavigation` aus dem app-lokalen Vendor-Bundle `flz_shared` 0.5.0 (`vendor/flz-shared`, Suite `flz`, Order 86): Bei aktiver
+OrgSuite erscheint die App im gemeinsamen FLZ-Menü, wenn sie in `menu_apps.flz` geführt ist; ohne OrgSuite bzw. bei `menu_enabled === false` oder fehlender eigener ID in `menu_apps.flz` bleibt der eigenständige Einstieg verfügbar. Die Navigation erteilt keine Fachrechte.
 
 ## Kapazitätsmeldungen (flz_kapazitaet)
 
@@ -36,5 +35,8 @@ tests/browser-ddev-smoke.sh
 - [Architektur](docs/architecture.md)
 - [Lokalisierungsinventar](docs/l10n-inventory.md)
 - [Manuelle Abnahme](docs/manual-acceptance.md)
+- [Handbuch](docs/manual/HANDBUCH.md)
 - [Offene Arbeit](ROADMAP.md)
 - [Änderungen](CHANGELOG.md)
+
+Die automatische Selbstauskunft hält ungeprüfte Freitext- und Kürzelinhalte zum Schutz Dritter zurück und weist diese Einschränkung sichtbar als `partial` aus; bekannte strukturierte Verfügbarkeitstags bleiben enthalten.

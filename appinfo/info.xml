@@ -1,9 +1,13 @@
 <?xml version="1.0"?>
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
     <id>flz_akut</id>
-    <name>Akutschichtvermittlung</name>
-    <summary>Vermittlung kurzfristig offener Assistenzschichten.</summary>
-    <description>Verwaltet offene Schichten, Kontaktversuche, Vermittlung und manuelle Dokumentationsnachweise bürobezogen.</description>
+    <name>Filzmann Akutschichtvermittlung</name>
+    <summary>Akutschichtvermittlung: DSGVO-konform, self-hosted auf Ihrem eigenen Nextcloud-Server</summary>
+    <description>Verwaltet offene Schichten, Kontaktversuche, Vermittlung und manuelle Dokumentationsnachweise bürobezogen.
+
+Alle Daten bleiben auf Ihrem eigenen Nextcloud-Server (Self-Hosted / On-Prem): keine US-Cloud, keine Drittlandsübermittlung, kein AVV mit US-Anbietern nötig. Open Source unter AGPL — Quellcode und Datenhoheit liegen bei Ihnen.
+
+Bestandteil der Filzmann Full Suite für Nextcloud (Open Source, AGPL).</description>
     <version>0.1.0-dev.1</version>
     <licence>agpl</licence>
     <author>Filzmann Software</author>

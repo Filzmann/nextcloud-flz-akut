@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\FlzAkut\Repository;
 
 interface ShiftStore {
+    /** Execute the whole mutation atomically, serializing changes to an existing shift. */
+    public function atomic(?int $shiftId, callable $operation): array;
     public function insert(array $shift): array;
     public function get(int $id): ?array;
     public function update(int $id, array $changes): array;

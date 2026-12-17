@@ -13,6 +13,18 @@ foreach (['en', 'en_GB'] as $locale) {
     $catalogs[$locale] = $decoded['translations'] ?? [];
 }
 
+// Regression guard: German source-language catalogs must exist
+foreach (['de', 'de_DE'] as $locale) {
+    $file = "{$root}/l10n/{$locale}.json";
+    if (!is_file($file)) {
+        throw new RuntimeException("L10N-Katalog fehlt: l10n/{$locale}.json");
+    }
+    $decoded = json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+    if (!isset($decoded['translations']) || !is_array($decoded['translations'])) {
+        throw new RuntimeException("L10N-Katalog hat kein translations-Array: l10n/{$locale}.json");
+    }
+}
+
 $keys = [];
 $collect = static function (string $source, string $file, string $pattern) use (&$keys): void {
     if (preg_match_all($pattern, $source, $matches) === false) {
