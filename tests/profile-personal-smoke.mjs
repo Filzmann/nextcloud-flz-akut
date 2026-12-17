@@ -10,6 +10,7 @@ for (const expected of ['flz-akut-profile-form', 'flz-akut-profile-kuerzel', 'na
 for (const expected of ['requesttoken', "method: 'PUT'", '/api/profile/kuerzel', 'flz-akut-profile-form', 'flz-akut-profile-kuerzel', 'flz-akut-profile-suggestions', 'data-suggestion', 'suggestions', 'requestSubmit']) {
     if (!script.includes(expected)) throw new Error(`Profil-Speichervertrag fehlt: ${expected}`)
 }
+if (!/data-suggestion="\$\{esc\(s\)\}">\$\{esc\(s\)\}/.test(script)) throw new Error('Vorschlag-Buttons müssen data-suggestion und Text per esc() gegen XSS escapen')
 for (const expected of ['OCA\\FlzAkut\\Settings\\PersonalProfile', 'OCA\\FlzAkut\\Settings\\PersonalProfileSection', '<personal>', '<personal-section>']) {
     if (!info.includes(expected)) throw new Error(`Personal-Settings-Registrierung fehlt: ${expected}`)
 }

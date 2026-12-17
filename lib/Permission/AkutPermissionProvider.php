@@ -24,17 +24,17 @@ final class AkutPermissionProvider implements PermissionProvider {
         }
         $rules = [];
         $complete = true;
-        foreach ($snapshot['areas'] as $key => $area) {
-            foreach (AkutCapability::DEFINITIONS as $capability => [$permission, $label, $detail]) {
-                $groups = $this->settings->effectiveRoleGroups($capability);
-                if (!$this->settings->capabilityComplete($capability)) $complete = false;
-                if ($groups === []) continue;
-                $roleCondition = count($groups) === 1 
-                    ? PermissionCondition::group($groups[0])
-                    : PermissionCondition::any(array_map(static fn(string $groupId): PermissionCondition => PermissionCondition::group($groupId), $groups));
-                $condition = PermissionCondition::all([$roleCondition, PermissionCondition::group($area['groupId'])]);
-                $rules[] = new PermissionRule('Akutschicht', $area['label'], $detail, $permission, $label, 'allow', 'bureau:' . $key, $condition, 'flz_akut:AccessService', 'high');
-            }
+        // Ein Akutrecht wird genau einmal "für das eigene Büro" gemeldet, nicht pro Bereich:
+        // Der Bürobereich folgt zur Laufzeit aus der Bereichsmitgliedschaft des Akteurs
+        // (AccessService/AccessPolicy), nicht aus einer bereichsspezifischen Regel.
+        foreach (AkutCapability::DEFINITIONS as $capability => [$permission, $label, $detail]) {
+            $groups = $this->settings->effectiveRoleGroups($capability);
+            if (!$this->settings->capabilityComplete($capability)) $complete = false;
+            if ($groups === []) continue;
+            $condition = count($groups) === 1
+                ? PermissionCondition::group($groups[0])
+                : PermissionCondition::any(array_map(static fn(string $groupId): PermissionCondition => PermissionCondition::group($groupId), $groups));
+            $rules[] = new PermissionRule('Akutschicht', 'Eigenes Büro', $detail, $permission, $label, 'allow', 'bureau:own', $condition, 'flz_akut:AccessService', 'high');
         }
         $rules[] = new PermissionRule('Datenschutzkonfiguration', 'Aufbewahrung', 'Aufbewahrungsfrist konfigurieren', 'acute.retention.manage', 'Aufbewahrung konfigurieren', 'allow', 'app-settings', PermissionCondition::group('Datenschutzbeauftragte'), 'flz_akut:RetentionSettingsService', 'high');
         $rules[] = new PermissionRule('App-Konfiguration', 'Berechtigungen', 'Organigrammrollen den Akutberechtigungen zuordnen', 'acute.permissions.manage', 'Akutberechtigungen konfigurieren', 'allow', 'app-settings', PermissionCondition::nextcloudAdmin(), 'flz_akut:PermissionSettingsService', 'high');

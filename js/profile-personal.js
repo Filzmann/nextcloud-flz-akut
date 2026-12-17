@@ -1,6 +1,7 @@
 (function () {
     'use strict'
     const translate = typeof window.t === 'function' ? window.t : (_app, text, params) => Object.entries(params || {}).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), text)
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[character]))
 
     const form = document.getElementById('flz-akut-profile-form')
     const status = document.getElementById('flz-akut-profile-status')
@@ -31,7 +32,7 @@
             // Kollision: freie Vorschläge als anklickbare Buttons anbieten
             if (Array.isArray(data.suggestions) && data.suggestions.length && suggestionsBox) {
                 status.textContent = data.error || translate('flz_akut', 'Kürzel bereits vergeben.')
-                suggestionsBox.innerHTML = data.suggestions.map(s => `<button type="button" class="flz-akut-suggestion" data-suggestion="${s}">${s}</button>`).join(' ')
+                suggestionsBox.innerHTML = data.suggestions.map(s => `<button type="button" class="flz-akut-suggestion" data-suggestion="${esc(s)}">${esc(s)}</button>`).join(' ')
                 return
             }
             if (!response.ok || data.ok === false) throw new Error(data.error || translate('flz_akut', 'Speichern fehlgeschlagen.'))
