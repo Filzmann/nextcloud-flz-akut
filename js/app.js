@@ -24,6 +24,15 @@
     const mailRecipients = document.getElementById('flz-akut-mail-recipients')
     let currentAction = null
 
+    // Öffnet ein <dialog> zuverlässig: andere offene Dialoge werden zuerst geschlossen
+    // und ein bereits offener Dialog wird nicht erneut per showModal() geöffnet
+    // (das wirft sonst z. B. in Safari/Firefox InvalidStateError und der Klick reagiert nicht).
+    function openDialog(target) {
+        if (!target) return
+        document.querySelectorAll('dialog[open]').forEach(open => { if (open !== target && typeof open.close === 'function') open.close() })
+        if (!target.open && typeof target.showModal === 'function') target.showModal()
+    }
+
     function rowHtml(values, index) {
         const options = state.teams.map(item => `<option value="${esc(item.teamCode)}" data-bureau="${esc(item.bureauKey)}" ${values.teamCode === item.teamCode ? 'selected' : ''} ${can('create', item.bureauKey) ? '' : 'disabled'}>${esc(item.displayName)}</option>`).join('')
         return `<tr><td><select name="teamCode" aria-label="${l10n.t('ASN-Team Zeile {n}', {n: index + 1})}">${options}</select></td><td><input name="date" type="date" required value="${esc(values.date || '')}"></td><td><input name="startTime" type="time" required value="${esc(values.startTime || '')}"></td><td><input name="endTime" type="time" required value="${esc(values.endTime || '')}"></td><td><input name="comment" maxlength="2000" value="${esc(values.comment || '')}"></td><td><button type="button" data-row-remove data-index="${index}" aria-label="${l10n.t('Zeile {n} entfernen', {n: index + 1})}">${l10n.t('Entfernen')}</button></td></tr>`
@@ -326,7 +335,7 @@
             if (kind === 'sms') {
                 // SMS öffnet zusätzlich das Vorformular-Overlay
                 if (smsText) smsText.value = composeSms(selectedTeam.assistants.find(a => a.uid === uid) || {uid, displayName: uid})
-                if (smsDialog) smsDialog.showModal()
+                if (smsDialog) openDialog(smsDialog)
             }
             return attempts
         }
@@ -355,7 +364,7 @@
         for (const input of Array.from(asinfoForm.querySelectorAll('input[name="asinfo-tag"]'))) input.checked = (info.tags || []).includes(input.value)
         if (asinfoNote) asinfoNote.value = info.note || ''
         setAsInfoEditable(false) // Overlay startet schreibgeschützt; Stift-Button im Overlay schaltet frei
-        asinfoDialog.showModal()
+        openDialog(asinfoDialog)
     }
 
     if (asinfoForm) asinfoForm.addEventListener('submit', async event => {
@@ -445,7 +454,7 @@
     function openMailDialog(teamCode) {
         if (mailText) mailText.value = composeMail(teamCode)
         if (mailRecipients) mailRecipients.textContent = l10n.t('An Team und Vertretung: ') + mailRecipientsFor(teamCode)
-        if (mailDialog) mailDialog.showModal()
+        if (mailDialog) openDialog(mailDialog)
     }
 
     function openActionDialog(type, id, uid) {
@@ -473,7 +482,7 @@
         } else if (type === 'contact') {
             actionFields.innerHTML = '<label>' + l10n.t('Kanal') + ' <select name="channel" required><option value="phone">' + l10n.t('Telefon') + '</option><option value="sms">SMS</option></select></label><label>' + l10n.t('Ergebnis') + ' <select name="outcome" required><option value="open">' + l10n.t('offen') + '</option><option value="accepted">' + l10n.t('angenommen') + '</option><option value="declined">' + l10n.t('abgelehnt') + '</option></select></label><label>' + l10n.t('Bemerkung') + ' <input name="note" maxlength="500"></label>'
         }
-        actionDialog.showModal()
+        openDialog(actionDialog)
     }
 
     actionForm.addEventListener('input', event => {
@@ -576,7 +585,7 @@
     })
 
     root.addEventListener('click', async event => {
-        if (event.target.closest('#flz-akut-open-create')) { dialog.showModal(); return }
+        if (event.target.closest('#flz-akut-open-create')) { openDialog(dialog); return }
         if (event.target.closest('#flz-akut-close-create')) { dialog.close(); return }
         if (event.target.closest('#flz-akut-action-close')) { actionDialog.close(); return }
         if (event.target.closest('#flz-akut-mail-close')) { if (mailDialog) mailDialog.close(); return }

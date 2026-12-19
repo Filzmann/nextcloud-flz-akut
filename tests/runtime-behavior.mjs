@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 process.env.TZ = 'Europe/Berlin'
 
 function node() {
-    return {innerHTML: '', textContent: '', value: '', hidden: true, disabled: false, id: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn }, focus() {}, select() {}}
+    return {innerHTML: '', textContent: '', value: '', hidden: true, disabled: false, open: false, id: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn }, focus() {}, select() {}}
 }
 function response(data, ok = true) { return {ok, status: ok ? 200 : 500, async text() { return JSON.stringify(data) }, async json() { return data }} }
 // Lädt die echten Shared-Module (api-client, l10n) in den vm-Kontext und verdrahtet fetch/documentElement.
@@ -30,12 +30,13 @@ async function appScenario() {
     const actionDialog = node(), actionForm = node(), actionTitle = node(), actionFields = node(), actionClose = node()
     const mailDialog = node(), mailText = node(), mailRecipients = node(), mailCopy = node(), mailClose = node()
     let modalShown = 0, modalClosed = 0, actionShown = 0, actionClosed = 0, mailShown = 0, mailClosed = 0
-    dialog.showModal = () => { modalShown++ }
-    dialog.close = () => { modalClosed++ }
-    actionDialog.showModal = () => { actionShown++ }
-    actionDialog.close = () => { actionClosed++ }
-    mailDialog.showModal = () => { mailShown++ }
-    mailDialog.close = () => { mailClosed++ }
+    dialog.showModal = () => { modalShown++; dialog.open = true }
+    dialog.close = () => { modalClosed++; dialog.open = false }
+    actionDialog.showModal = () => { actionShown++; actionDialog.open = true }
+    actionDialog.close = () => { actionClosed++; actionDialog.open = false }
+    mailDialog.showModal = () => { mailShown++; mailDialog.open = true }
+    mailDialog.close = () => { mailClosed++; mailDialog.open = false }
+    const dialogRegistry = [dialog, actionDialog, mailDialog]
     form.id = 'flz-akut-create'
     form.reset = () => { form.resetCalled = true }
     actionForm.id = 'flz-akut-action-form'
@@ -65,7 +66,7 @@ async function appScenario() {
     const state = {ok: true, providerStatus: 'AVAILABLE', mailTemplate: 'Hallo {recipients}\nTeam: {team}\nDatum: {date}\nAbsender: {sender}\nOffen:\n{shifts}', officeDayStart: '06:00', timezone: 'Europe/Berlin', teams: [{teamCode: 'T1', bureauKey: 'west', displayName: '<Team>', assistants: [{uid: 'as1', displayName: 'A & B'}]}, {teamCode: 'T2', bureauKey: 'east', displayName: 'Other', assistants: [{uid: 'as2', displayName: 'Vertretung V'}]}], permissions: {create: ['west'], split: ['west'], assign: ['west'], contact: ['west'], reopen: ['west'], confirmHycare: ['west'], confirmPaper: ['west'], read: ['west']}, shifts: [{id: 1, team_code: 'T1', bureau_key: 'west', state: 'open', urgency: 'sz', starts_at: '2030-01-01T10:00:00Z', ends_at: '2030-01-01T12:00:00Z'}, {id: 2, team_code: 'T2', bureau_key: 'east', state: 'mediated', urgency: 'week', starts_at: at(10).toISOString(), ends_at: at(12).toISOString(), assigned_uid: '<uid>', mediated_at: '2026-01-01T09:30:00Z'}, {id: 3, team_code: 'T1', bureau_key: 'west', state: 'mediated', urgency: 'unavailable', starts_at: at(13).toISOString(), ends_at: at(15).toISOString(), assigned_uid: 'as1', mediated_at: '2026-01-02T08:15:00Z', hycare_at: 'yes', paper_at: 'yes'}, {id: 4, team_code: 'T1', bureau_key: 'west', state: 'mediated', urgency: '', starts_at: at(7).toISOString(), ends_at: at(11).toISOString(), assigned_uid: 'as1', mediated_at: '2020-01-01T09:00:00Z'}, {id: 5, team_code: 'T1', bureau_key: 'west', state: 'split', urgency: '', starts_at: '2030-01-02T10:00:00Z', ends_at: '2030-01-02T12:00:00Z'}, {id: 6, team_code: 'T1', bureau_key: 'west', state: 'open', urgency: '', starts_at: new Date(at(0).getTime() - 7200e3).toISOString(), ends_at: new Date(at(0).getTime() - 3600e3).toISOString()}, {id: 7, team_code: 'T1', bureau_key: 'west', state: 'open', urgency: '', starts_at: at(7).toISOString(), ends_at: at(12).toISOString()}, {id: 8, team_code: 'T1', bureau_key: 'west', state: 'open', urgency: '', starts_at: at(20).toISOString(), ends_at: new Date(at(20).getTime() + 6 * 3600e3).toISOString()}, {id: 9, team_code: 'T1', bureau_key: 'west', state: 'open', urgency: '', starts_at: at(22).toISOString(), ends_at: new Date(at(22).getTime() + 8 * 3600e3).toISOString()}]}
     let failure = null
     const openedUrls = []
-    const doc = {getElementById: id => nodes[id], activeElement: null}
+    const doc = {getElementById: id => nodes[id], activeElement: null, querySelectorAll: selector => selector === 'dialog[open]' ? dialogRegistry.filter(d => d.open) : []}
     const restoredEl = node()
     restoredEl.focus = () => { restoredEl.focused = true }
     restoredEl.setSelectionRange = (a, b) => { restoredEl.sel = [a, b] }
@@ -134,8 +135,23 @@ async function appScenario() {
     assert.ok(openedUrls.some(url => url.includes('/suchbogen?team=T1')), 'Suchbogen muss im neuen Tab geöffnet werden.')
     await root.handlers.click({target: {closest: selector => selector === '#flz-akut-open-create' ? openButton : null}})
     assert.equal(modalShown, 1)
+    // +-Button bei bereits offenem Dialog: kein erneutes showModal, kein Fehler
+    await root.handlers.click({target: {closest: selector => selector === '#flz-akut-open-create' ? openButton : null}})
+    assert.equal(modalShown, 1, 'Erneuter Klick auf + darf showModal nicht doppelt auslösen')
+    assert.equal(dialog.open, true)
+    // +-Button während ein anderer Dialog offen ist: der andere wird geschlossen, der Lücke-Dialog geöffnet
+    actionDialog.open = true
+    await root.handlers.click({target: {closest: selector => selector === '#flz-akut-open-create' ? openButton : null}})
+    assert.equal(actionDialog.open, false, 'Anderer offener Dialog muss geschlossen werden')
+    assert.equal(dialog.open, true, 'Bereits offener Lücke-Dialog bleibt offen')
+    assert.equal(modalShown, 1, 'Kein doppeltes showModal')
+    dialog.open = false
     await root.handlers.click({target: {closest: selector => selector === '#flz-akut-close-create' ? closeButton : null}})
     assert.equal(modalClosed, 1)
+    // Nach dem Schließen muss + wieder öffnen
+    await root.handlers.click({target: {closest: selector => selector === '#flz-akut-open-create' ? openButton : null}})
+    assert.equal(modalShown, 2, 'Nach dem Schließen muss + erneut öffnen')
+    dialog.open = false
     mockRows = [makeRow({teamCode: 'T1', bureau: 'west', date: '2026-01-01', startTime: '22:00', endTime: '06:00', comment: 'test'})]
     await root.handlers.click({target: {closest: selector => selector === '#flz-akut-add-row' ? addRow : null}})
     assert.equal((rowsBody.innerHTML.match(/<tr>/g) || []).length, 2, 'Zeile hinzufügen muss eine zweite Zeile rendern')
@@ -264,18 +280,18 @@ async function searchScenario() {
     const manualInput = node()
     const smsDialog = node(), smsText = node()
     let smsShown = 0
-    smsDialog.showModal = () => { smsShown++ }
-    smsDialog.close = () => {}
+    smsDialog.showModal = () => { smsShown++; smsDialog.open = true }
+    smsDialog.close = () => { smsDialog.open = false }
     const asinfoDialog = node(), asinfoForm = node(), asinfoTitle = node(), asinfoNote = node(), asinfoEdit = node(), asinfoSave = node()
     let asinfoShown = 0, asinfoClosed = 0
-    asinfoDialog.showModal = () => { asinfoShown++ }
-    asinfoDialog.close = () => { asinfoClosed++ }
+    asinfoDialog.showModal = () => { asinfoShown++; asinfoDialog.open = true }
+    asinfoDialog.close = () => { asinfoClosed++; asinfoDialog.open = false }
     asinfoForm.id = 'flz-akut-asinfo-form'
     const tagInputs = [{value: 'tag', checked: false, disabled: false}, {value: 'nacht', checked: false, disabled: false}, {value: 'frueh', checked: false, disabled: false}, {value: 'spaet', checked: false, disabled: false}]
     asinfoForm.querySelectorAll = selector => selector === 'input[name="asinfo-tag"]' ? tagInputs : (selector === 'input[name="asinfo-tag"]:checked' ? tagInputs.filter(t => t.checked) : [])
     const actionDialog = node(), actionForm = node(), actionTitle = node(), actionFields = node(), actionClose = node()
-    actionDialog.showModal = () => {}
-    actionDialog.close = () => {}
+    actionDialog.showModal = () => { actionDialog.open = true }
+    actionDialog.close = () => { actionDialog.open = false }
     actionForm.id = 'flz-akut-action-form'
     actionForm.elements = {}
     actionForm.reset = () => {}
@@ -290,6 +306,7 @@ async function searchScenario() {
         hidden: false,
         activeElement: null,
         querySelector: () => null,
+        querySelectorAll: selector => selector === 'dialog[open]' ? [smsDialog, asinfoDialog, actionDialog].filter(d => d.open) : [],
         addEventListener: (type, fn) => { (docListeners[type] = docListeners[type] || []).push(fn) },
     }
     const context = {document, location: {search: '?team=T1'}, URLSearchParams, Date, OC: {requestToken: 'synthetic-token', generateUrl: path => path, getCurrentUser: () => ({uid: 'dispo', displayName: 'Tom Dispatcher'})}, window: {open: () => null}, FormData: class {get() { return null }}, setInterval: fn => { intervals.push(fn); return intervals.length }, clearInterval: () => {}, setTimeout, clearTimeout, fetch: async (url, options) => { calls.push({url, options}); if (url.endsWith('/api/state')) return response(state); if (url.endsWith('/contacts')) { const body = JSON.parse(options.body); return response({ok: true, attempt: {id: 100 + calls.length, shift_id: Number((url.match(/\/shifts\/(\d+)\/contacts/) || [])[1]), assistant_uid: body.assistantUid, channel: body.channel, outcome: body.outcome, contacted_at: body.contactedAt, reason: null, note: null}}) } if (url.includes('/assistants/') && url.endsWith('/meta')) { const body = JSON.parse(options.body); const info = body.tagsJson !== undefined ? {tags: JSON.parse(body.tagsJson), note: body.note ?? ''} : {tags: ['nacht'], note: 'nur nachts'}; return response({ok: true, info, comment: body.comment ?? 'bevorzugt Vormittag'}) } return response({ok: true}) }}
