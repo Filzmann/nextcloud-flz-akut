@@ -1,5 +1,10 @@
 'use strict'
-const translate = typeof window.t === 'function' ? window.t : (_app, text, params) => Object.entries(params || {}).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), text)
+const l10n = window.OCA.FlzAkut.Shared.l10n
+const apiClient = new window.OCA.FlzAkut.Shared.api.ApiClient({appId: 'flz_akut'})
+const api = (path, options, fallback) => apiClient.request(path, options).then(data => {
+    if (data && data.ok === false) throw new Error(data.error || fallback)
+    return data
+}, error => { throw new Error((error && error.data && error.data.error) || fallback) })
 
 document.addEventListener('DOMContentLoaded', () => {
     const appUrl = OC.generateUrl('/apps/flz_akut/')
@@ -12,18 +17,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = new FormData(form)
             const permissions = {}
             for (const capability of capabilities) permissions[capability] = data.getAll(`${capability}[]`).map(String)
-            if (status) status.textContent = translate('flz_akut', 'Grundeinstellungen werden gespeichert …')
+            if (status) status.textContent = l10n.t('Grundeinstellungen werden gespeichert …')
             try {
-                const response = await fetch(OC.generateUrl('/apps/flz_akut/api/admin/permissions'), {
-                    method: 'PUT',
-                    headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
-                    body: JSON.stringify({permissions}),
-                })
-                const result = await response.json()
-                if (!response.ok) throw new Error(result.error || translate('flz_akut', 'Die Grundeinstellungen konnten nicht gespeichert werden.'))
+                await api('/api/admin/permissions', {method: 'PUT', body: JSON.stringify({permissions})}, l10n.t('Die Grundeinstellungen konnten nicht gespeichert werden.'))
                 window.location.href = appUrl
             } catch (error) {
-                if (status) status.textContent = error instanceof Error ? error.message : translate('flz_akut', 'Die Grundeinstellungen konnten nicht gespeichert werden.')
+                if (status) status.textContent = error instanceof Error ? error.message : l10n.t('Die Grundeinstellungen konnten nicht gespeichert werden.')
             }
         })
     }
@@ -33,17 +32,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (deferForm) {
         deferForm.addEventListener('submit', async event => {
             event.preventDefault()
-            if (deferStatus) deferStatus.textContent = translate('flz_akut', 'Erststart wird verschoben …')
+            if (deferStatus) deferStatus.textContent = l10n.t('Erststart wird verschoben …')
             try {
-                const response = await fetch(OC.generateUrl('/apps/flz_akut/api/admin/permissions/defer'), {
-                    method: 'POST',
-                    headers: {requesttoken: OC.requestToken},
-                })
-                const result = await response.json()
-                if (!response.ok || result.ok !== true) throw new Error(result.error || translate('flz_akut', 'Der Erststart konnte nicht verschoben werden.'))
+                const result = await api('/api/admin/permissions/defer', {method: 'POST'}, l10n.t('Der Erststart konnte nicht verschoben werden.'))
+                if (result.ok !== true) throw new Error(result.error || l10n.t('Der Erststart konnte nicht verschoben werden.'))
                 window.location.href = appUrl
             } catch (error) {
-                if (deferStatus) deferStatus.textContent = error instanceof Error ? error.message : translate('flz_akut', 'Der Erststart konnte nicht verschoben werden.')
+                if (deferStatus) deferStatus.textContent = error instanceof Error ? error.message : l10n.t('Der Erststart konnte nicht verschoben werden.')
             }
         })
     }

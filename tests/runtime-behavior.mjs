@@ -10,7 +10,17 @@ process.env.TZ = 'Europe/Berlin'
 function node() {
     return {innerHTML: '', textContent: '', value: '', hidden: true, disabled: false, id: '', handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn }, focus() {}, select() {}}
 }
-function response(data, ok = true) { return {ok, async json() { return data }} }
+function response(data, ok = true) { return {ok, status: ok ? 200 : 500, async text() { return JSON.stringify(data) }, async json() { return data }} }
+// Lädt die echten Shared-Module (api-client, l10n) in den vm-Kontext und verdrahtet fetch/documentElement.
+function loadShared(context) {
+    const base = new URL('../js/shared/', import.meta.url)
+    context.document.documentElement = context.document.documentElement || {}
+    context.window.fetch = context.window.fetch || context.fetch
+    for (const f of ['api-client.js', 'l10n.js']) {
+        const sharedPath = fileURLToPath(new URL(f, base))
+        vm.runInNewContext(fs.readFileSync(sharedPath, 'utf8'), context, {filename: sharedPath})
+    }
+}
 const tick = () => new Promise(resolve => setImmediate(resolve))
 
 async function appScenario() {
@@ -46,6 +56,7 @@ async function appScenario() {
     rowsBody.querySelectorAll = () => mockRows
     const nodes = {'flz-akut-app': root, 'flz-akut-status': status, 'flz-akut-shifts': body, 'flz-akut-create': form, 'flz-akut-create-dialog': dialog, 'flz-akut-open-create': openButton, 'flz-akut-close-create': closeButton, 'flz-akut-create-rows': rowsBody, 'flz-akut-add-row': addRow, 'flz-akut-action-dialog': actionDialog, 'flz-akut-action-form': actionForm, 'flz-akut-action-title': actionTitle, 'flz-akut-action-fields': actionFields, 'flz-akut-action-close': actionClose, 'flz-akut-search-sheet': search, 'search-sheet-title': title, 'flz-akut-search-head': searchHead, 'flz-akut-search-body': searchBody, 'flz-akut-mail-dialog': mailDialog, 'flz-akut-mail-text': mailText, 'flz-akut-mail-recipients': mailRecipients, 'flz-akut-mail-copy': mailCopy, 'flz-akut-mail-close': mailClose}
     const calls = []
+    const intervals = []
     let actionValues = {}
     // deterministische Uhrzeit (morgen 12:00 lokal): so sind Bürotagbeginn (06:00) und "Schicht begonnen" zu jeder Tageszeit stabil prüfbar
     const FIXED_NOW = new Date(); FIXED_NOW.setDate(FIXED_NOW.getDate() + 1); FIXED_NOW.setHours(12, 0, 0, 0)
@@ -59,9 +70,9 @@ async function appScenario() {
     restoredEl.focus = () => { restoredEl.focused = true }
     restoredEl.setSelectionRange = (a, b) => { restoredEl.sel = [a, b] }
     root.querySelector = selector => selector.includes('data-field') ? restoredEl : null
-    const context = {document: doc, location: {search: ''}, URLSearchParams, Date: FakeDate, OC: {requestToken: 'synthetic-token', generateUrl: path => path, getCurrentUser: () => ({uid: 'dispo', displayName: 'Tom Dispatcher'})}, window: {open: url => { openedUrls.push(url); return null }}, FormData: class {constructor(f) { this.form = f } get(name) { return actionValues[name] }}, fetch: async (url, options) => { calls.push({url, options}); if (failure) return response({ok: false, error: failure}, false); if (url.endsWith('/api/state')) return response(state); if (url.includes('/update')) { const found = state.shifts.find(s => url.includes(`/shifts/${s.id}/`)) || {}; const body = JSON.parse(options.body); const mapped = {...found, id: found.id}; if (body.assistantUid !== undefined) mapped.assigned_uid = body.assistantUid; if (body.maLabel !== undefined) mapped.ma_label = body.maLabel === '' ? null : body.maLabel; if (body.comment !== undefined) mapped.comment = body.comment; return response({ok: true, shift: mapped}) } if (url.includes('/mail-sent')) { const found = state.shifts.find(s => url.includes(`/shifts/${s.id}/`)) || {}; return response({ok: true, shift: {...found, comment: 'MTV 26.11. DI|' + (found.comment || '')}}) } return response({ok: true}) }}
+    const context = {document: doc, location: {search: ''}, URLSearchParams, Date: FakeDate, OC: {requestToken: 'synthetic-token', generateUrl: path => path, getCurrentUser: () => ({uid: 'dispo', displayName: 'Tom Dispatcher'})}, window: {open: url => { openedUrls.push(url); return null }}, FormData: class {constructor(f) { this.form = f } get(name) { return actionValues[name] }}, setInterval: fn => { intervals.push(fn); return intervals.length }, clearInterval: () => {}, fetch: async (url, options) => { calls.push({url, options}); if (failure) return response({ok: false, error: failure}, false); if (url.endsWith('/api/state')) return response(state); if (url.includes('/update')) { const found = state.shifts.find(s => url.includes(`/shifts/${s.id}/`)) || {}; const body = JSON.parse(options.body); const mapped = {...found, id: found.id}; if (body.assistantUid !== undefined) mapped.assigned_uid = body.assistantUid; if (body.maLabel !== undefined) mapped.ma_label = body.maLabel === '' ? null : body.maLabel; if (body.comment !== undefined) mapped.comment = body.comment; const writeIdx = state.shifts.findIndex(s => s.id === found.id); if (writeIdx >= 0) state.shifts[writeIdx] = mapped; return response({ok: true, shift: mapped}) } if (url.includes('/mail-sent')) { const found = state.shifts.find(s => url.includes(`/shifts/${s.id}/`)) || {}; const mapped = {...found, comment: 'MTV 26.11. DI|' + (found.comment || '')}; const writeIdx = state.shifts.findIndex(s => s.id === found.id); if (writeIdx >= 0) state.shifts[writeIdx] = mapped; return response({ok: true, shift: mapped}) } return response({ok: true}) }}
     const path = fileURLToPath(new URL('../js/app.js', import.meta.url))
-    vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
+    loadShared(context); vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
     await tick()
     assert.equal(status.textContent, 'Bereit.')
     assert.match(rowsBody.innerHTML, /&lt;Team&gt;/)
@@ -193,10 +204,12 @@ async function appScenario() {
     assert.deepEqual(JSON.parse(updateCalls()[2].options.body), {assistantUid: 'abgesagt'}, 'Freitext-AS (z. B. abgesagt) muss ans Update gehen.')
     // Konfigurierter Bürotagbeginn aus dem State wird als Stichtag verwendet
     state.officeDayStart = '08:00'
+    await intervals[0](); await tick() // Poll holt den geänderten State
     await root.handlers.focusout({target: makeFocusTarget('assistantUid', 1, {assistantUid: '', maLabel: 'EBA', comment: ''})})
     assert.ok(!body.innerHTML.includes('data-id="7"'), 'Mit Bürotagbeginn 08:00 darf die um 07:00 Uhr beginnende Schicht nicht mehr angezeigt werden.')
     assert.ok(body.innerHTML.includes('data-id="1"'), 'Spätere Schichten bleiben mit Bürotagbeginn 08:00 sichtbar.')
     state.officeDayStart = '06:00'
+    await intervals[0](); await tick() // Poll holt den zurückgesetzten State
     await root.handlers.focusout({target: makeFocusTarget('assistantUid', 1, {assistantUid: 'as1', maLabel: 'EBA', comment: ''})})
     assert.ok(body.innerHTML.includes('data-id="7"'), 'Nach Zurücksetzen auf 06:00 ist die Schicht wieder sichtbar.')
     // Mail-Overlay je ASN
@@ -281,7 +294,7 @@ async function searchScenario() {
     }
     const context = {document, location: {search: '?team=T1'}, URLSearchParams, Date, OC: {requestToken: 'synthetic-token', generateUrl: path => path, getCurrentUser: () => ({uid: 'dispo', displayName: 'Tom Dispatcher'})}, window: {open: () => null}, FormData: class {get() { return null }}, setInterval: fn => { intervals.push(fn); return intervals.length }, clearInterval: () => {}, setTimeout, clearTimeout, fetch: async (url, options) => { calls.push({url, options}); if (url.endsWith('/api/state')) return response(state); if (url.endsWith('/contacts')) { const body = JSON.parse(options.body); return response({ok: true, attempt: {id: 100 + calls.length, shift_id: Number((url.match(/\/shifts\/(\d+)\/contacts/) || [])[1]), assistant_uid: body.assistantUid, channel: body.channel, outcome: body.outcome, contacted_at: body.contactedAt, reason: null, note: null}}) } if (url.includes('/assistants/') && url.endsWith('/meta')) { const body = JSON.parse(options.body); const info = body.tagsJson !== undefined ? {tags: JSON.parse(body.tagsJson), note: body.note ?? ''} : {tags: ['nacht'], note: 'nur nachts'}; return response({ok: true, info, comment: body.comment ?? 'bevorzugt Vormittag'}) } return response({ok: true}) }}
     const path = fileURLToPath(new URL('../js/app.js', import.meta.url))
-    vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
+    loadShared(context); vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
     await tick()
     assert.equal(title.textContent, 'Suchbogen <Team>')
     // Live-Polling: genau ein Intervall registriert, Status nach Poll mit Live-Zeitstempel
@@ -452,7 +465,7 @@ async function adminScenario() {
     class FD { getAll(name) { return formValues[name] || [] } get(name) { return formValues[name] ?? null } }
     const path = fileURLToPath(new URL('../js/admin-settings.js', import.meta.url))
     const context = {document, window: {}, OC: {requestToken: 'synthetic-token', generateUrl: path => path, getCurrentUser: () => ({uid: 'dispo', displayName: 'Tom Dispatcher'})}, FormData: FD, fetch: async (...args) => {calls.push(args); return result}, Error}
-    vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
+    loadShared(context); vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
     document.handler()
     await permForm.handlers.submit({preventDefault() {}})
     assert.equal(permStatus.textContent, 'Die Berechtigungszuordnung wurde gespeichert.')
@@ -484,7 +497,7 @@ async function profileScenario() {
     let conflict = true
     const context = {document, window: {}, OC: {requestToken: 'synthetic-token', generateUrl: path => path}, fetch: async (...args) => { calls.push(args); if (conflict) return response({ok: false, error: 'Dieses Kürzel ist bereits vergeben.', suggestions: ['DI1', 'D.I']}, false); return response({ok: true, kuerzel: 'DI1'}) }}
     const path = fileURLToPath(new URL('../js/profile-personal.js', import.meta.url))
-    vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
+    loadShared(context); vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
     // Kollision: Server antwortet mit Vorschlägen, die als anklickbare Buttons erscheinen
     await form.handlers.submit({preventDefault() {}})
     assert.equal(calls.length, 1)

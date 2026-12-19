@@ -1,8 +1,11 @@
 <?php
+script('flz_akut','shared/api-client');
+script('flz_akut','shared/l10n');
+script('flz_akut','shared/app-shell');
 script('flz_akut','app');
 style('flz_akut','app');
 ?>
-<main id="flz-akut-app" aria-labelledby="flz-akut-title">
+<main id="flz-akut-app" class="flz-app-shell" aria-labelledby="flz-akut-title">
   <div class="orgsuite-host" data-orgsuite data-suite="flz" data-current-app="flz_akut"></div>
   <header><h1 id="flz-akut-title"><?php p($l->t('Suchbogen')); ?></h1><p id="flz-akut-status" role="status"><?php p($l->t('Daten werden geladen …')); ?></p></header>
   <section id="flz-akut-search-sheet" aria-labelledby="search-sheet-title"><h2 id="search-sheet-title"><?php p($l->t('Suchbogen')); ?></h2><p id="flz-akut-search-summary" class="search-summary" aria-label="<?php p($l->t('Alle offenen Schichten des Teams')); ?>"></p><div class="flz-akut-manual-add"><label for="flz-akut-manual-input"><?php p($l->t('Weitere AS-Zeile (manuell)')); ?></label><input type="text" id="flz-akut-manual-input" maxlength="64" placeholder="<?php p($l->t('UID oder Name')); ?>"><button type="button" id="flz-akut-manual-add"><?php p($l->t('+ Zeile hinzufügen')); ?></button></div><p><?php p($l->t('Nur Assistentinnen des Teams werden geführt; Ja/Nein wird je offener Schicht gebucht, Tel/SMS gelten als grundsätzliches Erreichen für alle offenen Schichten. Das Info-Icon je AS öffnet per Klick das Overlay (zunächst schreibgeschützt, Hover zeigt die Info: nur Tag / nur Nacht / nur Früh / nur Spät + Freitext); der Stift-Button im Overlay schaltet die Bearbeitung frei; das Kommentarfeld speichert interne Notizen direkt beim AS-Nutzer.')); ?></p><div class="table-scroll"><table><thead id="flz-akut-search-head"></thead><tbody id="flz-akut-search-body"></tbody></table></div></section>

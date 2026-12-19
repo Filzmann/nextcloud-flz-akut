@@ -1,5 +1,11 @@
 'use strict'
-const translate = typeof window.t === 'function' ? window.t : (_app, text, params) => Object.entries(params || {}).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), text)
+const l10n = window.OCA.FlzAkut.Shared.l10n
+const apiClient = new window.OCA.FlzAkut.Shared.api.ApiClient({appId: 'flz_akut'})
+// Wie bisher: HTTP-Fehler werfen Error(data.error || Fallback); ok:false-Antworten ebenso.
+const api = (path, options, fallback) => apiClient.request(path, options).then(data => {
+    if (data && data.ok === false) throw new Error(data.error || fallback)
+    return data
+}, error => { throw new Error((error && error.data && error.data.error) || fallback) })
 
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('flz-akut-permission-settings')
@@ -12,18 +18,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = new FormData(form)
         const permissions = {}
         for (const capability of capabilities) permissions[capability] = data.getAll(`${capability}[]`).map(String)
-        if (status) status.textContent = translate('flz_akut', 'Berechtigungen werden gespeichert …')
+        if (status) status.textContent = l10n.t('Berechtigungen werden gespeichert …')
         try {
-            const response = await fetch(OC.generateUrl('/apps/flz_akut/api/admin/permissions'), {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
-                body: JSON.stringify({permissions}),
-            })
-            const result = await response.json()
-            if (!response.ok) throw new Error(result.error || translate('flz_akut', 'Die Berechtigungszuordnung konnte nicht gespeichert werden.'))
-            if (status) status.textContent = translate('flz_akut', 'Die Berechtigungszuordnung wurde gespeichert.')
+            await api('/api/admin/permissions', {method: 'PUT', body: JSON.stringify({permissions})}, l10n.t('Die Berechtigungszuordnung konnte nicht gespeichert werden.'))
+            if (status) status.textContent = l10n.t('Die Berechtigungszuordnung wurde gespeichert.')
         } catch (error) {
-            if (status) status.textContent = error instanceof Error ? error.message : translate('flz_akut', 'Die Berechtigungszuordnung konnte nicht gespeichert werden.')
+            if (status) status.textContent = error instanceof Error ? error.message : l10n.t('Die Berechtigungszuordnung konnte nicht gespeichert werden.')
         }
     })
 
@@ -32,18 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (officeDayForm) officeDayForm.addEventListener('submit', async event => {
         event.preventDefault()
         const data = new FormData(officeDayForm)
-        if (officeDayStatus) officeDayStatus.textContent = translate('flz_akut', 'Der Bürotagbeginn wird gespeichert …')
+        if (officeDayStatus) officeDayStatus.textContent = l10n.t('Der Bürotagbeginn wird gespeichert …')
         try {
-            const response = await fetch(OC.generateUrl('/apps/flz_akut/api/admin/office-day-start'), {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
-                body: JSON.stringify({officeDayStart: String(data.get('officeDayStart') || '')}),
-            })
-            const result = await response.json()
-            if (!response.ok || result.ok === false) throw new Error(result.error || translate('flz_akut', 'Der Bürotagbeginn konnte nicht gespeichert werden.'))
-            if (officeDayStatus) officeDayStatus.textContent = translate('flz_akut', 'Der Bürotagbeginn wurde gespeichert.')
+            await api('/api/admin/office-day-start', {method: 'PUT', body: JSON.stringify({officeDayStart: String(data.get('officeDayStart') || '')})}, l10n.t('Der Bürotagbeginn konnte nicht gespeichert werden.'))
+            if (officeDayStatus) officeDayStatus.textContent = l10n.t('Der Bürotagbeginn wurde gespeichert.')
         } catch (error) {
-            if (officeDayStatus) officeDayStatus.textContent = error instanceof Error ? error.message : translate('flz_akut', 'Der Bürotagbeginn konnte nicht gespeichert werden.')
+            if (officeDayStatus) officeDayStatus.textContent = error instanceof Error ? error.message : l10n.t('Der Bürotagbeginn konnte nicht gespeichert werden.')
         }
     })
 
@@ -52,18 +46,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (templateForm) templateForm.addEventListener('submit', async event => {
         event.preventDefault()
         const data = new FormData(templateForm)
-        if (templateStatus) templateStatus.textContent = translate('flz_akut', 'Die Mail-Vorlage wird gespeichert …')
+        if (templateStatus) templateStatus.textContent = l10n.t('Die Mail-Vorlage wird gespeichert …')
         try {
-            const response = await fetch(OC.generateUrl('/apps/flz_akut/api/admin/mail-template'), {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
-                body: JSON.stringify({template: String(data.get('template') || '')}),
-            })
-            const result = await response.json()
-            if (!response.ok || result.ok === false) throw new Error(result.error || translate('flz_akut', 'Die Mail-Vorlage konnte nicht gespeichert werden.'))
-            if (templateStatus) templateStatus.textContent = translate('flz_akut', 'Die Mail-Vorlage wurde gespeichert.')
+            await api('/api/admin/mail-template', {method: 'PUT', body: JSON.stringify({template: String(data.get('template') || '')})}, l10n.t('Die Mail-Vorlage konnte nicht gespeichert werden.'))
+            if (templateStatus) templateStatus.textContent = l10n.t('Die Mail-Vorlage wurde gespeichert.')
         } catch (error) {
-            if (templateStatus) templateStatus.textContent = error instanceof Error ? error.message : translate('flz_akut', 'Die Mail-Vorlage konnte nicht gespeichert werden.')
+            if (templateStatus) templateStatus.textContent = error instanceof Error ? error.message : l10n.t('Die Mail-Vorlage konnte nicht gespeichert werden.')
         }
     })
 })

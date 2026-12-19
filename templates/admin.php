@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use OCA\FlzAkut\AppInfo\Application;
 
+script(Application::APP_ID, 'shared/api-client');
+script(Application::APP_ID, 'shared/l10n');
 script(Application::APP_ID, 'admin-settings');
 style(Application::APP_ID, 'app');
 

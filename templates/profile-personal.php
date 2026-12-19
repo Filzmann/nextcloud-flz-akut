@@ -1,4 +1,6 @@
 <?php
+script('flz_akut', 'shared/api-client');
+script('flz_akut', 'shared/l10n');
 script('flz_akut', 'profile-personal');
 ?>
 <section class="section" id="flz-akut-profile" aria-labelledby="flz-akut-profile-heading">
