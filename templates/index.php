@@ -2,6 +2,7 @@
 script('flz_akut','shared/api-client');
 script('flz_akut','shared/l10n');
 script('flz_akut','shared/app-shell');
+script('flz_akut','shared/components');
 script('flz_akut','app');
 style('flz_akut','app');
 ?>
