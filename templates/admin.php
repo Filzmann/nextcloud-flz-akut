@@ -22,7 +22,7 @@ $officeDayStart = is_string($_['officeDayStart'] ?? null) ? $_['officeDayStart']
         <p role="alert"><?php p((string)$selection['message']); ?></p>
     <?php endif; ?>
 
-    <?php require __DIR__ . '/permission-form.php'; ?>
+    <?php require __DIR__ . '/partials/frontend/permission-form.php'; ?>
 
     <form id="flz-akut-mail-template-form">
         <h3><?php p($l->t('Mail-Vorlage für offene Schichten')); ?></h3>

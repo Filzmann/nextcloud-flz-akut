@@ -20,7 +20,7 @@ $options = is_array($selection['options'] ?? null) ? $selection['options'] : [];
         <p role="alert"><?php p((string)$selection['message']); ?></p>
     <?php endif; ?>
 
-    <?php require __DIR__ . '/permission-form.php'; ?>
+    <?php require __DIR__ . '/partials/frontend/permission-form.php'; ?>
 
     <form id="flz-akut-first-start-defer">
         <button type="submit"><?php p($l->t('Später einrichten')); ?></button>
