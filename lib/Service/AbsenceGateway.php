@@ -22,6 +22,9 @@ final class AbsenceGateway {
     public function forShifts(array $shifts, array $uids): array {
         $uids = array_values(array_unique(array_filter(array_map('strval', $uids))));
         if ($shifts === [] || $uids === [] || !class_exists(AbsenceQueryEvent::class)) return [];
+        // FR-02 Versionshandshake: ohne unterstützten flz_organization-V1-Contract fail-closed leer.
+        $contract = 'OCA\\FlzOrganization\\PublicApi\\V1\\Contract';
+        if (!class_exists($contract) || !method_exists($contract, 'supports') || !$contract::supports('1.0')) return [];
         try {
             $starts = array_map(static fn(array $s): \DateTimeImmutable => new \DateTimeImmutable((string)$s['starts_at']), $shifts);
             $ends = array_map(static fn(array $s): \DateTimeImmutable => new \DateTimeImmutable((string)$s['ends_at']), $shifts);
