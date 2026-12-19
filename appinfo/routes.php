@@ -20,4 +20,6 @@ return ['routes'=>[
  ['name'=>'permission_settings#defer','url'=>'/api/admin/permissions/defer','verb'=>'POST'],
  ['name'=>'admin_settings#save_mail_template','url'=>'/api/admin/mail-template','verb'=>'PUT'],
  ['name'=>'admin_settings#save_office_day_start','url'=>'/api/admin/office-day-start','verb'=>'PUT'],
+ ['name'=>'demo_admin#install','url'=>'/api/admin/demo-pack/install','verb'=>'POST'],
+ ['name'=>'demo_admin#cleanup','url'=>'/api/admin/demo-pack/cleanup','verb'=>'POST'],
 ]];

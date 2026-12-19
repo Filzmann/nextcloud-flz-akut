@@ -18,6 +18,10 @@ Bestandteil der Filzmann Full Suite für Nextcloud (Open Source, AGPL).</descrip
     <repository type="git">https://github.com/Filzmann/nextcloud-flz-akut</repository>
     <dependencies><php min-version="8.3"/><nextcloud min-version="33" max-version="35"/></dependencies>
     <background-jobs><job>OCA\FlzAkut\BackgroundJob\RetentionJob</job></background-jobs>
+    <commands>
+        <command>OCA\FlzAkut\Command\SeedDemoCommand</command>
+        <command>OCA\FlzAkut\Command\CleanupDemoCommand</command>
+    </commands>
     <settings>
         <admin>OCA\FlzAkut\Settings\Admin</admin>
         <admin-section>OCA\FlzAkut\Settings\AdminSection</admin-section>

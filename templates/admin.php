@@ -14,6 +14,7 @@ $selection = is_array($_['roleSelection'] ?? null) ? $_['roleSelection'] : [];
 $options = is_array($selection['options'] ?? null) ? $selection['options'] : [];
 $mailTemplate = is_string($_['mailTemplate'] ?? null) ? $_['mailTemplate'] : '';
 $officeDayStart = is_string($_['officeDayStart'] ?? null) ? $_['officeDayStart'] : '06:00';
+$demoActive = (bool)($_['demoActive'] ?? false);
 ?>
 <section id="flz-akut-admin" class="section" aria-labelledby="flz-akut-admin-heading">
     <h2 id="flz-akut-admin-heading"><?php p($l->t('Akutschichtvermittlung')); ?></h2>
@@ -43,4 +44,6 @@ $officeDayStart = is_string($_['officeDayStart'] ?? null) ? $_['officeDayStart']
         <button type="submit" class="primary"><?php p($l->t('Bürotagbeginn speichern')); ?></button>
         <p id="flz-akut-office-day-status" role="status" aria-live="polite"></p>
     </form>
+
+    <?php require __DIR__ . '/partials/admin/demo-section.php'; ?>
 </section>

@@ -41,6 +41,48 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     })
 
+    // Demo-Pack (DC-01): Installation und Bereinigung erst nach ausdrücklicher Bestätigung.
+    const demoStatus = document.getElementById('flz-akut-demo-status')
+    const demoNotice = document.getElementById('flz-akut-demo-notice')
+    const demoConfirm = document.getElementById('flz-akut-demo-confirm')
+    const demoInstall = document.getElementById('flz-akut-demo-install')
+    const demoCleanupConfirm = document.getElementById('flz-akut-demo-cleanup-confirm')
+    const demoCleanup = document.getElementById('flz-akut-demo-cleanup')
+    const demoNoticeSet = message => {
+        if (!demoNotice) return
+        demoNotice.hidden = false
+        demoNotice.textContent = message
+    }
+    if (demoConfirm && demoInstall) {
+        demoConfirm.addEventListener('change', () => { demoInstall.disabled = !demoConfirm.checked })
+        demoInstall.addEventListener('click', async () => {
+            if (demoInstall.disabled || !demoConfirm.checked) return
+            if (demoStatus) demoStatus.textContent = l10n.t('Demo-Daten werden installiert …')
+            try {
+                await api('/api/admin/demo-pack/install', {method: 'POST', body: JSON.stringify({confirmed: true})}, l10n.t('Demo-Daten konnten nicht installiert werden.'))
+                if (demoStatus) demoStatus.textContent = l10n.t('Demo-Pack ist aktiv.')
+                demoNoticeSet(l10n.t('Die synthetischen Demodaten wurden installiert.'))
+            } catch (error) {
+                if (demoStatus) demoStatus.textContent = l10n.t('Demo-Pack ist nicht aktiv.')
+                demoNoticeSet(error instanceof Error ? error.message : l10n.t('Demo-Daten konnten nicht installiert werden.'))
+            }
+        })
+    }
+    if (demoCleanupConfirm && demoCleanup) {
+        demoCleanupConfirm.addEventListener('change', () => { demoCleanup.disabled = !demoCleanupConfirm.checked })
+        demoCleanup.addEventListener('click', async () => {
+            if (demoCleanup.disabled || !demoCleanupConfirm.checked) return
+            if (demoStatus) demoStatus.textContent = l10n.t('Demo-Daten werden entfernt …')
+            try {
+                await api('/api/admin/demo-pack/cleanup', {method: 'POST', body: JSON.stringify({confirmed: true})}, l10n.t('Demo-Daten konnten nicht entfernt werden.'))
+                if (demoStatus) demoStatus.textContent = l10n.t('Demo-Pack ist nicht aktiv.')
+                demoNoticeSet(l10n.t('Die synthetischen Demodaten wurden entfernt.'))
+            } catch (error) {
+                demoNoticeSet(error instanceof Error ? error.message : l10n.t('Demo-Daten konnten nicht entfernt werden.'))
+            }
+        })
+    }
+
     const templateForm = document.getElementById('flz-akut-mail-template-form')
     const templateStatus = document.getElementById('flz-akut-mail-template-status')
     if (templateForm) templateForm.addEventListener('submit', async event => {
