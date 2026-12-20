@@ -55,13 +55,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Filzmann/nextcloud-flzplaner
-          ref: 7b20245ee9673c59d6eacc33044c343753791b9a
+          ref: e411af23a26a0332705dadb84b927d99c4f7864a
           path: flzplaner
       - name: Kapazitaet-Vertragspartner für Vertragstests auschecken
         uses: actions/checkout@v7
         with:
           repository: Filzmann/nextcloud-flz_kapazitaet
-          ref: 17972e091f56b8d5c69c39bb245aabd62cee7dfc
+          ref: 19be4837696d51b433561eac13ae4e84ea39ae13
           path: flz_kapazitaet
       - name: PHP einrichten
         uses: shivammathur/setup-php@v2
@@ -115,9 +115,12 @@ jobs:
           ../test-harness/coverage/node_modules/.bin/c8 \
             --all \
             '--include=js/**/*.js' \
+            '--exclude=js/shared/**' \
             --check-coverage \
             --lines=85 \
             node tests/run-js.mjs
+          # js/shared/** ist das gebundelte flz_shared-Browser-Modul (flz-shared.lock.json)
+          # und wird im flz_shared-Repo selbst getestet; hier zaehlt nur der app-eigene Code.
 
   store-review:
     name: Store-Review Dry-Run
