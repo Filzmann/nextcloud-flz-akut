@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitFlzAkutFlzShared5530f7d43f45514b
+class ComposerStaticInitFlzAkutFlzShared4a724162e862a134
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -32,20 +32,25 @@ class ComposerStaticInitFlzAkutFlzShared5530f7d43f45514b
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessRepositoryInterface' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessRepositoryInterface.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessService' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessService.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Controller\\ApiResponder' => __DIR__ . '/../..' . '/src/Controller/ApiResponder.php',
+        'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\DemoContent\\DemoContentPackInterface' => __DIR__ . '/../..' . '/src/DemoContent/DemoContentPackInterface.php',
+        'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Event\\DemoContentStateChangedEvent' => __DIR__ . '/../..' . '/src/Event/DemoContentStateChangedEvent.php',
+        'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Html\\AllowlistHtmlSanitizer' => __DIR__ . '/../..' . '/src/Html/AllowlistHtmlSanitizer.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => __DIR__ . '/../..' . '/src/Model/ModelApiTrait.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
+        'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => __DIR__ . '/../..' . '/src/Service/BrRoleGroupDetector.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Service\\DemoAccountProvisioningService' => __DIR__ . '/../..' . '/src/Service/DemoAccountProvisioningService.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Service\\GroupProvisioningService' => __DIR__ . '/../..' . '/src/Service/GroupProvisioningService.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => __DIR__ . '/../..' . '/src/SuiteNavigation/StandaloneNavigationListener.php',
         'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\SuiteMenuReader' => __DIR__ . '/../..' . '/src/SuiteNavigation/SuiteMenuReader.php',
+        'OCA\\FlzAkut\\Vendor\\Filzmann\\Shared\\Ui\\AdminAccessOverlay' => __DIR__ . '/../..' . '/src/Ui/AdminAccessOverlay.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzAkutFlzShared5530f7d43f45514b::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitFlzAkutFlzShared5530f7d43f45514b::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitFlzAkutFlzShared5530f7d43f45514b::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzAkutFlzShared4a724162e862a134::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitFlzAkutFlzShared4a724162e862a134::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitFlzAkutFlzShared4a724162e862a134::$classMap;
 
         }, null, ClassLoader::class);
     }

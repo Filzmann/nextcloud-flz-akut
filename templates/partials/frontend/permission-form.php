@@ -9,8 +9,8 @@ use OCA\FlzAkut\Service\AkutCapability;
 
 ?>
 <form id="flz-akut-permission-settings">
-    <div class="flz-akut-table-wrap">
-        <table class="flz-akut-matrix">
+    <div class="flz-akut-table-wrap flz-table-wrap">
+        <table class="flz-akut-matrix flz-table">
             <caption><?php p($l->t('Berechtigungsmatrix')); ?></caption>
             <thead><tr>
                 <th scope="col"><?php p($l->t('Berechtigung')); ?></th>

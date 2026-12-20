@@ -66,7 +66,7 @@ if (!str_contains($template, "script(Application::APP_ID, 'first-start')")) {
 if (!str_contains($template, "permission-form.php")) {
     throw new RuntimeException('Die Erststart-Seite bindet das gemeinsame Berechtigungsformular ein.');
 }
-$formPartial = (string)file_get_contents($root . '/templates/permission-form.php');
+$formPartial = (string)file_get_contents($root . '/templates/partials/frontend/permission-form.php');
 if (!str_contains($formPartial, 'id="flz-akut-permission-settings"')) {
     throw new RuntimeException('Das gemeinsame Berechtigungsformular fehlt.');
 }

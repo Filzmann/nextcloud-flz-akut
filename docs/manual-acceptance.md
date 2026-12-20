@@ -97,3 +97,17 @@ projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
 | R4 | Entzug eines einzelnen Rechts entfernt nur die zugehörige Aktion aus der Oberfläche und wird am API-Endpunkt serverse... | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
 | R5 | Eine fachlich berechtigte Person mit fremdem Bürobereich kann einen Fall weder lesen noch verändern. | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
 | R6 | Fehlende flz_organization-Verträge, Rollen oder Nextcloud-Gruppen führen sichtbar und serverseitig zum Rechteentzug. | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+
+## DDEV-Abnahmelauf 2026-12-19 (maschinell prüfbarer Anteil)
+
+Maschinell geprüft in diesem Lauf (DDEV `nextcloud-dev`, Nextcloud 35.0.3.2, `occ status`: maintenance false, needsDbUpgrade false):
+
+- App ist enabled (`occ config:app:get flz_akut enabled` = yes).
+- PHP-Suite `php tests/run.php`: OK. JS-Suite `node tests/run-js.mjs`: OK.
+- Browser (headless Chrome, synthetischer Account `brwcheck`): `GET /index.php/apps/flz_akut/` → HTTP 200, App-Root vorhanden; keine JS-Konsolenfehler außer den umgebungsbedingten Theming-Favicon-500ern (appdata-Theming in DDEV nicht schreibbar) und fachlich erwarteten 403s (fehlende Berechtigung des synthetischen Accounts).
+
+- `tests/browser-ddev-smoke.sh`: CSS-Regression gefunden und gefixt (allgemeine `#flz-akut-app th/td{padding:8px}` stand nach der Create-Table-Regel und überschrieb sie; umgeordnet, Commit siehe CHANGELOG). Verbleibender Fehlschlag am Kürzel-Schritt: „SMK“ ist in der Demo-Instanz bereits vergeben (Datenkollision, kein App-Fehler). `+ Neue Lücke` inkl. Doppelklick/close-reopen/anderer-Dialog-offen per CDP verifiziert (showModal-Guard, Commit).
+
+In diesem Lauf behobene Befunde (separate Commits, lokal): showModal-Guard gegen InvalidStateError bei bereits offenem Dialog (flz_akut, flz_kapazitaet, brsprechstundenbuch, flzcalendar, flzrecruitment, flzroom); orgsuite-Katalog-Test; flz_prognose-Template-Parsefehler; flz_kapazitaet-Locale; flz_akut-CSS-Reihenfolge.
+
+Manuelle Browser-Feinschritte (Tastatur/Fokus im Detail, reale Smartphone-Ansicht) bleiben außerhalb dieses Laufs und sind — soweit nicht oben als bestanden belegt — als „nicht geprüft“ zu werten.

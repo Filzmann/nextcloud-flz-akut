@@ -30,6 +30,14 @@ async function scenario(fetchImpl) {
         fetch: async (url, options) => { calls.push({url, options}); return fetchImpl(url, options) },
     }
     const path = fileURLToPath(new URL('../js/first-start.js', import.meta.url))
+    // Echte Shared-Module (api-client, l10n) in den Kontext laden; api-client nutzt window.fetch
+    doc.documentElement = {}
+    win.fetch = context.fetch
+    const sharedBase = new URL('../js/shared/', import.meta.url)
+    for (const f of ['api-client.js', 'l10n.js']) {
+        const sharedPath = fileURLToPath(new URL(f, sharedBase))
+        vm.runInNewContext(fs.readFileSync(sharedPath, 'utf8'), context, {filename: sharedPath})
+    }
     vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, {filename: path})
     assert.ok(domReady, 'first-start.js registriert einen DOMContentLoaded-Handler.')
     domReady()
@@ -37,7 +45,7 @@ async function scenario(fetchImpl) {
     return {form, status, deferForm, deferStatus, calls, win}
 }
 
-const okResponse = data => ({ok: true, async json() { return data }})
+const okResponse = data => ({ok: true, status: 200, async text() { return JSON.stringify(data) }, async json() { return data }})
 
 // 1) Speichern: PUT mit allen acht Rechten, dann Redirect auf die App.
 {
@@ -71,7 +79,7 @@ const okResponse = data => ({ok: true, async json() { return data }})
 
 // 3) Fehlerpfad: 422 ohne Redirect, Fehlermeldung im Status.
 {
-    const s = await scenario(async () => ({ok: false, status: 422, async json() { return {error: 'Die Akut-Rechtezuordnung ist unvollständig.'} }}))
+    const s = await scenario(async () => ({ok: false, status: 422, async text() { return JSON.stringify({error: 'Die Akut-Rechtezuordnung ist unvollständig.'}) }, async json() { return {error: 'Die Akut-Rechtezuordnung ist unvollständig.'} }}))
     await s.form.handlers.submit({preventDefault() {}})
     await tick()
     assert.equal(s.win.location.href, '', 'Bei Fehler kein Redirect.')

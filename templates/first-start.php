@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use OCA\FlzAkut\AppInfo\Application;
 
+script(Application::APP_ID, 'shared/api-client');
+script(Application::APP_ID, 'shared/l10n');
 script(Application::APP_ID, 'first-start');
 style(Application::APP_ID, 'app');
 
@@ -20,7 +22,7 @@ $options = is_array($selection['options'] ?? null) ? $selection['options'] : [];
         <p role="alert"><?php p((string)$selection['message']); ?></p>
     <?php endif; ?>
 
-    <?php require __DIR__ . '/permission-form.php'; ?>
+    <?php require __DIR__ . '/partials/frontend/permission-form.php'; ?>
 
     <form id="flz-akut-first-start-defer">
         <button type="submit"><?php p($l->t('Später einrichten')); ?></button>

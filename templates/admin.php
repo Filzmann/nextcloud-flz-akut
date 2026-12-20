@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use OCA\FlzAkut\AppInfo\Application;
 
+script(Application::APP_ID, 'shared/api-client');
+script(Application::APP_ID, 'shared/l10n');
 script(Application::APP_ID, 'admin-settings');
 style(Application::APP_ID, 'app');
 
@@ -12,6 +14,7 @@ $selection = is_array($_['roleSelection'] ?? null) ? $_['roleSelection'] : [];
 $options = is_array($selection['options'] ?? null) ? $selection['options'] : [];
 $mailTemplate = is_string($_['mailTemplate'] ?? null) ? $_['mailTemplate'] : '';
 $officeDayStart = is_string($_['officeDayStart'] ?? null) ? $_['officeDayStart'] : '06:00';
+$demoActive = (bool)($_['demoActive'] ?? false);
 ?>
 <section id="flz-akut-admin" class="section" aria-labelledby="flz-akut-admin-heading">
     <h2 id="flz-akut-admin-heading"><?php p($l->t('Akutschichtvermittlung')); ?></h2>
@@ -22,7 +25,7 @@ $officeDayStart = is_string($_['officeDayStart'] ?? null) ? $_['officeDayStart']
         <p role="alert"><?php p((string)$selection['message']); ?></p>
     <?php endif; ?>
 
-    <?php require __DIR__ . '/permission-form.php'; ?>
+    <?php require __DIR__ . '/partials/frontend/permission-form.php'; ?>
 
     <form id="flz-akut-mail-template-form">
         <h3><?php p($l->t('Mail-Vorlage für offene Schichten')); ?></h3>
@@ -41,4 +44,6 @@ $officeDayStart = is_string($_['officeDayStart'] ?? null) ? $_['officeDayStart']
         <button type="submit" class="primary"><?php p($l->t('Bürotagbeginn speichern')); ?></button>
         <p id="flz-akut-office-day-status" role="status" aria-live="polite"></p>
     </form>
+
+    <?php require __DIR__ . '/partials/admin/demo-section.php'; ?>
 </section>

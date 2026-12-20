@@ -1,6 +1,7 @@
 (function () {
     'use strict'
-    const translate = typeof window.t === 'function' ? window.t : (_app, text, params) => Object.entries(params || {}).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), text)
+    const l10n = window.OCA.FlzAkut.Shared.l10n
+    const apiClient = new window.OCA.FlzAkut.Shared.api.ApiClient({appId: 'flz_akut'})
     const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[character]))
 
     const form = document.getElementById('flz-akut-profile-form')
@@ -23,20 +24,22 @@
         event.preventDefault()
         clearSuggestions()
         try {
-            const response = await fetch(OC.generateUrl('/apps/flz_akut/api/profile/kuerzel'), {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
-                body: JSON.stringify({kuerzel: input.value.trim()})
-            })
-            const data = await response.json()
+            let data, httpError = null
+            try {
+                data = await apiClient.request('/api/profile/kuerzel', {method: 'PUT', body: JSON.stringify({kuerzel: input.value.trim()})})
+            } catch (error) {
+                // Kollision (HTTP 409) liefert error.data mit freien Vorschlägen
+                httpError = error
+                data = error && error.data ? error.data : null
+            }
             // Kollision: freie Vorschläge als anklickbare Buttons anbieten
-            if (Array.isArray(data.suggestions) && data.suggestions.length && suggestionsBox) {
-                status.textContent = data.error || translate('flz_akut', 'Kürzel bereits vergeben.')
+            if (data && Array.isArray(data.suggestions) && data.suggestions.length && suggestionsBox) {
+                status.textContent = data.error || l10n.t('Kürzel bereits vergeben.')
                 suggestionsBox.innerHTML = data.suggestions.map(s => `<button type="button" class="flz-akut-suggestion" data-suggestion="${esc(s)}">${esc(s)}</button>`).join(' ')
                 return
             }
-            if (!response.ok || data.ok === false) throw new Error(data.error || translate('flz_akut', 'Speichern fehlgeschlagen.'))
-            status.textContent = translate('flz_akut', 'Kürzel gespeichert.')
+            if (httpError || !data || data.ok === false) throw new Error((data && data.error) || l10n.t('Speichern fehlgeschlagen.'))
+            status.textContent = l10n.t('Kürzel gespeichert.')
         } catch (error) {
             status.textContent = error.message
         }

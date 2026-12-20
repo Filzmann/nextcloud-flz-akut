@@ -46,4 +46,20 @@ final class InMemoryShiftStore implements ShiftStore {
     public function listForBureaux(array $bureauKeys): array { $dayStart = new \DateTimeImmutable('today ' . $this->officeDayStart, new \DateTimeZone($this->timezone)); return array_values(array_filter($this->shifts, static fn(array $s): bool => in_array($s['bureau_key'], $bureauKeys, true) && ($s['state'] ?? '') !== 'split' && new \DateTimeImmutable((string)$s['starts_at']) >= $dayStart)); }
     public function deleteExpired(string $cutoff): int { return 0; }
     public function retentionCandidates(string $evaluatedAt, int $limit): array { return []; }
+    public function listDemoShiftIds(string $createdBy, string $demoMarker): array {
+        if ($createdBy === '' || $demoMarker === '') return [];
+        return array_values(array_map('intval', array_keys(array_filter($this->shifts, static fn(array $s): bool => ($s['created_by'] ?? '') === $createdBy && ($s['source_template_key'] ?? '') === $demoMarker))));
+    }
+    public function deleteShiftsWithDependents(array $ids): int {
+        $ids = array_map('intval', $ids);
+        $count = 0;
+        foreach ($ids as $id) {
+            if (!isset($this->shifts[$id])) continue;
+            unset($this->shifts[$id]);
+            $count++;
+        }
+        $this->contacts = array_values(array_filter($this->contacts, static fn(array $c): bool => !in_array((int)$c['shift_id'], $ids, true)));
+        $this->audit = array_values(array_filter($this->audit, static fn(array $a): bool => !in_array((int)($a['shift_id'] ?? -1), $ids, true)));
+        return $count;
+    }
 }

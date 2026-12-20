@@ -18,4 +18,8 @@ interface ShiftStore {
     public function listForBureaux(array $bureauKeys): array;
     public function deleteExpired(string $cutoff): int;
     public function retentionCandidates(string $evaluatedAt, int $limit): array;
+    /** @return list<int> IDs der Schichten, die exakt diesem Akteur UND Demo-Marker zugeordnet sind (additiv, Demo-Pack). */
+    public function listDemoShiftIds(string $createdBy, string $demoMarker): array;
+    /** Löscht Schichten samt zugehöriger Kontakt- und Audit-Einträge; @param list<int> $ids @return int Anzahl gelöschter Schichten (additiv, Demo-Pack). */
+    public function deleteShiftsWithDependents(array $ids): int;
 }
