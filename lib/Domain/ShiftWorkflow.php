@@ -158,7 +158,7 @@ final class ShiftWorkflow {
     }
 
     public function addContact(int $shiftId, string $assistantUid, string $channel, string $outcome, string $contactedAt, string $actorUid, ?string $reason, ?string $note): array {
-        $this->required($shiftId);
+        $shift = $this->required($shiftId);
         if (!in_array($channel, ['phone', 'sms'], true)) throw new InvalidArgumentException('Kontaktkanal ist ungültig.');
         if (!in_array($outcome, ['open', 'accepted', 'declined', 'not_reached', 'ab'], true)) throw new InvalidArgumentException('Kontaktergebnis ist ungültig.');
         $attempt = $this->store->addContact([
@@ -167,7 +167,7 @@ final class ShiftWorkflow {
             'reason' => $reason === null ? null : $this->optionalText($reason, 80), 'note' => $note === null ? null : $this->optionalText($note, 500),
         ]);
         // Schichtangebot (Kontaktversuch inkl. Zu-/Absage als outcome) an eine D-markierte DPA-AS mitloggen.
-        $this->dpaLogger?->logOffer($shiftId, trim($assistantUid), $channel, $outcome, $actorUid, $contactedAt);
+        $this->dpaLogger?->logOffer($shiftId, trim($assistantUid), $channel, $outcome, $actorUid, $contactedAt, (string)$shift['starts_at'], (string)$shift['ends_at']);
         return $attempt;
     }
 
@@ -211,7 +211,7 @@ final class ShiftWorkflow {
         if ($assistantUid !== null && $reassigned)
         {
             // Zusage/Vermittlung an eine D-markierte DPA-AS mitloggen (fail-closed ohne flz_dpa).
-            $this->dpaLogger?->logAccept((int)$shift['id'], $assigned, $actorUid, (string)$updated['mediated_at']);
+            $this->dpaLogger?->logAccept((int)$shift['id'], $assigned, $actorUid, (string)$updated['mediated_at'], (string)$shift['starts_at'], (string)$shift['ends_at']);
         }
         return $updated;
     }

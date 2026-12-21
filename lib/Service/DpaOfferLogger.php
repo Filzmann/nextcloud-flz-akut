@@ -17,28 +17,31 @@ final class DpaOfferLogger
     public function __construct(
         private readonly DpaDMarkService $dMark,
         private readonly ShiftStore $store,
+        private readonly DpaCapacityCheckService $capacityCheck,
     )
     {
     }
 
     /** Schichtangebot (Kontaktversuch) an eine Assistenz. */
-    public function logOffer(int $shiftId, string $assistantUid, string $channel, string $outcome, string $actorUid, string $contactedAt): void
+    public function logOffer(int $shiftId, string $assistantUid, string $channel, string $outcome, string $actorUid, string $contactedAt, string $startsAt, string $endsAt): void
     {
-        $this->log($shiftId, $assistantUid, 'offer', $channel, $outcome, $actorUid, $contactedAt);
+        $this->log($shiftId, $assistantUid, 'offer', $channel, $outcome, $actorUid, $contactedAt, $startsAt, $endsAt);
     }
 
     /** Zusage/Vermittlung einer Assistenz (Zu-/Absage). */
-    public function logAccept(int $shiftId, string $assistantUid, string $actorUid, string $mediatedAt): void
+    public function logAccept(int $shiftId, string $assistantUid, string $actorUid, string $mediatedAt, string $startsAt, string $endsAt): void
     {
-        $this->log($shiftId, $assistantUid, 'accept', null, null, $actorUid, $mediatedAt);
+        $this->log($shiftId, $assistantUid, 'accept', null, null, $actorUid, $mediatedAt, $startsAt, $endsAt);
     }
 
-    private function log(int $shiftId, string $assistantUid, string $kind, ?string $channel, ?string $outcome, string $actorUid, string $occurredAt): void
+    private function log(int $shiftId, string $assistantUid, string $kind, ?string $channel, ?string $outcome, string $actorUid, string $occurredAt, string $startsAt, string $endsAt): void
     {
         if (!$this->dMark->isDMarked($assistantUid))
         {
             return;
         }
+        // Korrelation mit den deklarierten Arbeitskapazitäten (flz_kapazitaet V1, fail-closed).
+        $capacityCheck = $this->capacityCheck->check($assistantUid, new DateTimeImmutable($startsAt), new DateTimeImmutable($endsAt));
         $this->store->addDpaLog([
             'shift_id' => $shiftId,
             'assistant_uid' => $assistantUid,
@@ -48,6 +51,8 @@ final class DpaOfferLogger
             'actor_uid' => $actorUid,
             'occurred_at' => (new DateTimeImmutable($occurredAt))->format(DATE_ATOM),
             'created_at' => (new DateTimeImmutable())->format(DATE_ATOM),
+            'capacity_check' => $capacityCheck,
+            'capacity_hundredths' => $this->dMark->capacityFor($assistantUid),
         ]);
     }
 }
