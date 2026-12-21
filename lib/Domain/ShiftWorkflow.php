@@ -14,7 +14,7 @@ final class ShiftWorkflow {
     /** @var callable():DateTimeImmutable */
     private $clock;
 
-    public function __construct(private ShiftStore $store, private ?RetentionPolicy $retention = null, private ?RetentionSettingsService $retentionSettings = null) {
+    public function __construct(private ShiftStore $store, private ?RetentionPolicy $retention = null, private ?RetentionSettingsService $retentionSettings = null, private ?\OCA\FlzAkut\Service\DpaOfferLogger $dpaLogger = null) {
         $this->clock = static fn(): DateTimeImmutable => new DateTimeImmutable();
     }
 
@@ -161,11 +161,14 @@ final class ShiftWorkflow {
         $this->required($shiftId);
         if (!in_array($channel, ['phone', 'sms'], true)) throw new InvalidArgumentException('Kontaktkanal ist ungültig.');
         if (!in_array($outcome, ['open', 'accepted', 'declined', 'not_reached', 'ab'], true)) throw new InvalidArgumentException('Kontaktergebnis ist ungültig.');
-        return $this->store->addContact([
+        $attempt = $this->store->addContact([
             'shift_id' => $shiftId, 'assistant_uid' => $this->text($assistantUid, 255, 'Assistenz'), 'channel' => $channel, 'outcome' => $outcome,
             'contacted_at' => (new DateTimeImmutable($contactedAt))->format(DATE_ATOM), 'actor_uid' => $this->text($actorUid, 255, 'Akteur'),
             'reason' => $reason === null ? null : $this->optionalText($reason, 80), 'note' => $note === null ? null : $this->optionalText($note, 500),
         ]);
+        // Schichtangebot (Kontaktversuch inkl. Zu-/Absage als outcome) an eine D-markierte DPA-AS mitloggen.
+        $this->dpaLogger?->logOffer($shiftId, trim($assistantUid), $channel, $outcome, $actorUid, $contactedAt);
+        return $attempt;
     }
 
     public function confirmDocumentation(int $id, string $kind, string $at, string $actorUid): array
@@ -205,6 +208,11 @@ final class ShiftWorkflow {
         if ($informedAsn !== null) $changes['informed_asn'] = $informedAsn;
         $updated = $this->store->update((int)$shift['id'], $changes);
         $this->audit($shift, $assistantUid !== null ? 'mediated' : 'updated', $actorUid);
+        if ($assistantUid !== null && $reassigned)
+        {
+            // Zusage/Vermittlung an eine D-markierte DPA-AS mitloggen (fail-closed ohne flz_dpa).
+            $this->dpaLogger?->logAccept((int)$shift['id'], $assigned, $actorUid, (string)$updated['mediated_at']);
+        }
         return $updated;
     }
     private function required(int $id): array { $shift = $this->store->get($id); if ($shift === null) throw new DomainException('Schicht nicht gefunden.'); return $shift; }
