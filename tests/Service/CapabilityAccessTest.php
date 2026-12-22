@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+namespace OCP
+{
+    interface IUser
+    {
+        public function getUID(): string;
+    }
+}
+
 namespace OCP {
     interface IAppConfig {
         public function getValueString(string $appId, string $key, string $default): string;
@@ -46,10 +54,13 @@ namespace {
         public array $actorGroups = ['Buero', 'Bereich-Nordost'];
         public array $existing = ['Buero', 'EB', 'BL', 'StvBL', 'Bereich-Nordost'];
         public function get(string $gid): ?object { return in_array($gid, $this->existing, true) ? (object)['gid' => $gid] : null; }
-        public function getUserGroupIds(object $user): array { return $this->actorGroups; }
+        public function getUserGroupIds(object $user): array
+        {
+            return $user->getUID() === 'outside' ? ['Bereich-Nordost'] : $this->actorGroups;
+        }
     };
     $session = new class implements \OCP\IUserSession {
-        public function getUser(): ?object { return new class { public function getUID(): string { return 'actor'; } }; }
+        public function getUser(): ?object { return new class implements \OCP\IUser { public function getUID(): string { return 'actor'; } }; }
     };
 
     $settings = new PermissionSettingsService($config, $organization, $groups);
@@ -65,6 +76,25 @@ namespace {
     $access = new AccessService($session, $groups, $organization, new AccessPolicy(), $settings);
     if ($access->bureauKeys(AkutCapability::READ) !== ['nord']) {
         throw new RuntimeException('BO mit Leseberechtigung muss sein Büro lesen können.');
+    }
+
+    $previewL10n = new \OCA\FlzAkut\Tests\Support\FakeL10N();
+    $previewUser = static fn(string $uid) => new class($uid) implements \OCP\IUser
+    {
+        public function __construct(private string $uid) {}
+        public function getUID(): string
+        {
+            return $this->uid;
+        }
+    };
+    $preview = new \OCA\FlzAkut\Service\SuiteViewProvider($access, $previewL10n);
+    $own = $preview($previewUser('office'), true);
+    $outside = $preview($previewUser('outside'), true);
+    if (!$own['visible'] || !in_array('+ Neue Lücke', $own['sections'][0]['controls'], true)
+        || $outside['visible'] || $outside['sections'] !== [] || $preview($previewUser('office'), false)['sections'] !== []
+        || $config->values !== [] || $access->currentUid() !== 'actor')
+    {
+        throw new RuntimeException('Vorschau muss Büro und Leserecht des Zielkontos ohne Konfigurationsänderung prüfen.');
     }
 
     $settings->update(array_fill_keys(AkutCapability::actionCapabilities(), ['bl']));
