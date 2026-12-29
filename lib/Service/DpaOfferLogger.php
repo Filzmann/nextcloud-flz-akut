@@ -6,6 +6,8 @@ namespace OCA\FlzAkut\Service;
 
 use DateTimeImmutable;
 use OCA\FlzAkut\Repository\ShiftStore;
+use OCA\FlzAkut\Vendor\Filzmann\Shared\Dpa\V1\DpaDMarkClient;
+use OCA\FlzAkut\Vendor\Filzmann\Shared\Capacity\V1\CapacityQueryClient;
 
 /**
  * Mitloggen von Schichtangeboten sowie Zu-/Absagen an DPA-AS mit Merkmal „D“
@@ -15,9 +17,9 @@ use OCA\FlzAkut\Repository\ShiftStore;
 final class DpaOfferLogger
 {
     public function __construct(
-        private readonly DpaDMarkService $dMark,
+        private readonly DpaDMarkClient $dMark,
         private readonly ShiftStore $store,
-        private readonly DpaCapacityCheckService $capacityCheck,
+        private readonly CapacityQueryClient $capacityCheck,
     )
     {
     }
