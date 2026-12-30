@@ -23,8 +23,8 @@ namespace {
     require_once dirname(__DIR__) . '/bootstrap.php';
 
     use OCA\FlzAkut\Domain\ShiftWorkflow;
-    use OCA\FlzAkut\Service\DpaCapacityCheckService;
-    use OCA\FlzAkut\Service\DpaDMarkService;
+    use OCA\FlzAkut\Vendor\Filzmann\Shared\Capacity\V1\CapacityQueryClient;
+    use OCA\FlzAkut\Vendor\Filzmann\Shared\Dpa\V1\DpaDMarkClient;
     use OCA\FlzAkut\Service\DpaOfferLogger;
     use OCA\FlzKapazitaet\PublicApi\V1\CapacityInterval;
     use OCA\FlzKapazitaet\PublicApi\V1\CapacityQueryEvent;
@@ -58,7 +58,7 @@ namespace {
             }
         };
     };
-    $dmark = static fn (bool $enabled, array $uids, array $capacities = []): DpaDMarkService => new DpaDMarkService($appManager($enabled), $container($uids, $capacities));
+    $dmark = static fn (bool $enabled, array $uids, array $capacities = []): DpaDMarkClient => new DpaDMarkClient($appManager($enabled), $container($uids, $capacities));
     // Kapazitäts-Check: flz_kapazitaet-Stub meldet für as-d am 2030-06-03 eine Ganztags-Kapazität.
     $config = new class implements \OCP\IConfig {
         public function getSystemValueString(string $key, string $default = ''): string { return $key === 'timezone' ? 'UTC' : $default; }
@@ -74,7 +74,7 @@ namespace {
         };
     };
     $logger = static fn (bool $enabled, array $uids, $store, array $intervals = [], array $capacities = []): DpaOfferLogger =>
-        new DpaOfferLogger($dmark($enabled, $uids, $capacities), $store, new DpaCapacityCheckService($dispatcher($intervals), $config));
+        new DpaOfferLogger($dmark($enabled, $uids, $capacities), $store, new CapacityQueryClient($dispatcher($intervals), $config));
 
     // Allow: Angebot und Zusage an D-markierte AS werden geloggt.
     $store = new InMemoryShiftStore();

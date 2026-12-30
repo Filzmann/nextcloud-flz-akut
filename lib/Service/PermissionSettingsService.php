@@ -42,6 +42,19 @@ final class PermissionSettingsService {
         return $result;
     }
 
+    /** @return list<string> Alle persistiert verwendeten Rollenschlüssel über alle Action-Capabilities, sortiert. */
+    public function allUsedRoleKeys(): array {
+        $keys = [];
+        foreach (AkutCapability::actionCapabilities() as $capability) {
+            foreach ($this->roleKeys($capability) as $roleKey) {
+                $keys[$roleKey] = true;
+            }
+        }
+        $list = array_keys($keys);
+        sort($list, SORT_STRING);
+        return $list;
+    }
+
     /** @return list<string> */
     public function roleKeys(string $capability): array {
         if (!isset(AkutCapability::DEFINITIONS[$capability])) return [];

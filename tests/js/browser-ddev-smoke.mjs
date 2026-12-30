@@ -302,7 +302,7 @@ try {
     const originalKuerzel = await evaluate(`document.getElementById('flz-akut-profile-kuerzel')?.value || ''`);
     await evaluate(`(() => {
         const input = document.getElementById('flz-akut-profile-kuerzel');
-        input.value = 'SMK';
+        input.value = 'S' + Math.random().toString(36).slice(2, 4).toUpperCase().replace(/[^A-Z]/g, 'X');
         input.dispatchEvent(new Event('input', {bubbles: true}));
         document.getElementById('flz-akut-profile-form').requestSubmit();
         return true;

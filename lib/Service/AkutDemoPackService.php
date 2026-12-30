@@ -25,7 +25,8 @@ use OCP\IAppConfig;
 final class AkutDemoPackService implements DemoContentPackInterface {
     public const PACK_ID = 'flz-akut-demo';
     public const DEMO_ACCOUNT_UID = 'flz-demo-akut-bo';
-    public const DEMO_GROUP = 'flz-demo-akut';
+    // Reale Rollengruppe statt Demo-Gruppe, damit sie produktiv weiterverwendet wird.
+    public const DEMO_GROUP = 'Buero';
     public const DEMO_MARKER = 'flz-akut-demo';
     private const ACTIVE_KEY = 'demo_content_active';
     private const DEMO_BUREAU_KEY = 'demo-buero';
