@@ -11,6 +11,12 @@ interface ShiftStore {
     public function get(int $id): ?array;
     public function update(int $id, array $changes): array;
     public function addContact(array $attempt): array;
+    /** DPA-Angebots-Log (nur D-markierte AS): additives Logging, Tabelle flz_akut_dpa_log. */
+    public function addDpaLog(array $entry): array;
+    /** @return list<array> DPA-Log-Einträge einer Schicht in Erfassungsreihenfolge */
+    public function listDpaLogForShift(int $shiftId): array;
+    /** @return list<array> DPA-Log-Einträge einer Assistenz über alle Schichten */
+    public function listDpaLogForAssistant(string $assistantUid): array;
     /** @param list<int> $shiftIds @return list<array> */
     public function listContactsForShifts(array $shiftIds): array;
     public function addAudit(array $event): void;

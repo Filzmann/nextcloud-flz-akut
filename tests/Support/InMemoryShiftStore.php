@@ -34,6 +34,10 @@ final class InMemoryShiftStore implements ShiftStore {
     public function get(int $id): ?array { return $this->shifts[$id] ?? null; }
     public function update(int $id, array $changes): array { return $this->shifts[$id] = array_replace($this->shifts[$id], $changes); }
     public function addContact(array $attempt): array { $attempt['id'] = count($this->contacts) + 1; $this->contacts[] = $attempt; return $attempt; }
+    public array $dpaLog = [];
+    public function addDpaLog(array $entry): array { $entry['id'] = count($this->dpaLog) + 1; $this->dpaLog[] = $entry; return $entry; }
+    public function listDpaLogForShift(int $shiftId): array { return array_values(array_filter($this->dpaLog, static fn(array $e): bool => (int)$e['shift_id'] === $shiftId)); }
+    public function listDpaLogForAssistant(string $assistantUid): array { return array_values(array_filter($this->dpaLog, static fn(array $e): bool => (string)$e['assistant_uid'] === $assistantUid)); }
     public function addAudit(array $event): void
     {
         if ($this->failAudit)
