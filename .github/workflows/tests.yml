@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Filzmann/nextcloud-flz_kapazitaet
-          ref: 19be4837696d51b433561eac13ae4e84ea39ae13
+          ref: 70a630f6eef6c8ec5f6bfb193622de86a028daf0
           path: flz_kapazitaet
       - name: PHP einrichten
         uses: shivammathur/setup-php@v2
