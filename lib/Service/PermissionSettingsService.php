@@ -187,4 +187,44 @@ final class PermissionSettingsService {
     private static function encode(array $roleKeys): string {
         return json_encode(array_values($roleKeys), JSON_THROW_ON_ERROR);
     }
+
+    /**
+     * Schreibzugriff der Berechtigungsmatrix (right-change): bildet die Gruppe auf ihre
+     * Organigrammrolle ab und schreibt ausschließlich die native Rollenliste der
+     * Akut-Capability. Die DPO-Prüfung liegt serverseitig in der Matrix.
+     *
+     * @return array{before:list<string>,after:list<string>} Gruppen-IDs vorher/nachher
+     */
+    public function setGroupAssigned(string $permission, string $groupId, bool $grant): array {
+        $capability = null;
+        foreach (AkutCapability::DEFINITIONS as $cap => $definition) {
+            if ($definition[0] === $permission) {
+                $capability = $cap;
+                break;
+            }
+        }
+        if ($capability === null) throw new \InvalidArgumentException('Unbekanntes Akut-Recht.');
+        $selection = $this->selection();
+        if (!$selection['available']) throw new DomainException($selection['message']);
+        $roleKey = null;
+        foreach ($selection['options'] as $option) {
+            if ($option['groupId'] === $groupId && $option['exists']) {
+                $roleKey = $option['roleKey'];
+                break;
+            }
+        }
+        if ($roleKey === null) throw new \InvalidArgumentException('Die Gruppe ist keiner zuweisbaren Organigrammrolle zugeordnet.');
+        $beforeRoles = $this->roleKeys($capability);
+        $before = $this->effectiveRoleGroups($capability);
+        $set = array_fill_keys($beforeRoles, true);
+        if ($grant) {
+            $set[$roleKey] = true;
+        } else {
+            unset($set[$roleKey]);
+        }
+        $afterRoles = array_values(array_keys($set));
+        $this->config->setValueString(self::APP_ID, self::CONFIG_PREFIX . $capability, self::encode($afterRoles));
+        $after = $this->effectiveRoleGroups($capability);
+        return ['before' => $before, 'after' => $after];
+    }
 }
